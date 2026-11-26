@@ -22,13 +22,14 @@ export function usePushToTalk(options: UsePushToTalkOptions = {}) {
   const [lang, setLang] = useState<string>(options.language || 'hi-IN');
 
   const recognitionRef = useRef<any>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const audioContextRef = useRef<AudioContext | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
-  const transcriptRef = useRef<string>('');
-  const isStoppingRef = useRef<boolean>(false);
-  const dispatchTimeoutRef = useRef<any>(null);
+  const webSpeechTranscriptRef = useRef<string>('');
+  const hadWebSpeechNetworkErrorRef = useRef<boolean>(false);
 
   const cleanupAudio = () => {
     if (animationFrameRef.current) {
@@ -51,110 +52,54 @@ export function usePushToTalk(options: UsePushToTalkOptions = {}) {
       if (recognitionRef.current) {
         try { recognitionRef.current.abort(); } catch {}
       }
-      cleanupAudio();
-      if (dispatchTimeoutRef.current) {
-        clearTimeout(dispatchTimeoutRef.current);
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try { mediaRecorderRef.current.stop(); } catch {}
       }
+      cleanupAudio();
     };
   }, []);
 
-  const dispatchResult = useCallback((text: string) => {
-    if (dispatchTimeoutRef.current) {
-      clearTimeout(dispatchTimeoutRef.current);
-      dispatchTimeoutRef.current = null;
-    }
-    const clean = text.trim();
-    if (clean) {
-      options.onResult?.(clean);
-    }
-    setIsProcessing(false);
-    setTranscript('');
-    transcriptRef.current = '';
-    isStoppingRef.current = false;
-  }, [options]);
-
-  const startListening = useCallback(() => {
-    setError(null);
-    setTranscript('');
-    transcriptRef.current = '';
-    startTimeRef.current = Date.now();
-    isStoppingRef.current = false;
-    setIsProcessing(false);
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      setError('Web Speech API is not supported in this browser. Please use Chrome/Edge or the input box below.');
-      return;
-    }
-
-    // 1. Initialize and start SpeechRecognition synchronously to preserve user gesture context
+  /**
+   * Fallback: sends raw recorded microphone audio to the local Whisper STT endpoint
+   */
+  const transcribeAudioViaLocalWhisper = async (audioBlob: Blob): Promise<string> => {
     try {
-      if (recognitionRef.current) {
-        try { recognitionRef.current.abort(); } catch {}
-        recognitionRef.current = null;
+      const response = await fetch('/api/transcribe', {
+        method: 'POST',
+        headers: {
+          'Content-Type': audioBlob.type || 'audio/webm',
+        },
+        body: audioBlob,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
       }
 
-      const recognition = new SpeechRecognition();
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.maxAlternatives = 1;
-      recognition.lang = lang; // 'hi-IN' or 'en-IN'
-
-      recognition.onstart = () => {
-        setIsListening(true);
-      };
-
-      recognition.onresult = (event: any) => {
-        let fullTranscript = '';
-        for (let i = 0; i < event.results.length; i++) {
-          fullTranscript += event.results[i][0].transcript;
-        }
-
-        const trimmed = fullTranscript.trim();
-        transcriptRef.current = trimmed;
-        setTranscript(trimmed);
-      };
-
-      recognition.onerror = (event: any) => {
-        console.warn('SpeechRecognition error:', event.error);
-        if (event.error === 'no-speech') {
-          // Normal when user holds and doesn't speak
-          return;
-        }
-        if (event.error === 'not-allowed') {
-          setError('Microphone permission denied. Please allow microphone in browser address bar.');
-        } else if (event.error === 'network') {
-          setError('Speech recognition network error. Try switching language to English (India) or use simulated chips.');
-        } else {
-          setError(`Speech error: ${event.error}`);
-        }
-        options.onError?.(event.error);
-        setIsListening(false);
-        setIsProcessing(false);
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-        // If we stopped intentionally, deliver the accumulated transcript
-        if (isStoppingRef.current) {
-          const result = transcriptRef.current;
-          dispatchResult(result);
-        }
-      };
-
-      recognition.start();
-      recognitionRef.current = recognition;
+      const data = await response.json();
+      return (data.transcript || '').trim();
     } catch (err: any) {
-      console.error('Failed to start speech recognition synchronously:', err);
-      setError(err.message || 'Speech recognition initialization failed');
-      return;
+      console.warn('Local Whisper transcription request error:', err);
+      return '';
     }
+  };
 
-    // 2. Start audio visualizer asynchronously (non-blocking, will not break recognition)
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+  const startListening = useCallback(async () => {
+    setError(null);
+    setTranscript('');
+    webSpeechTranscriptRef.current = '';
+    hadWebSpeechNetworkErrorRef.current = false;
+    audioChunksRef.current = [];
+    startTimeRef.current = Date.now();
+
+    // 1. Get user media stream for MediaRecorder + Visualizer
+    let stream: MediaStream | null = null;
+    try {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         streamRef.current = stream;
+
+        // Visualizer
         try {
           const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
           audioContextRef.current = audioCtx;
@@ -174,35 +119,134 @@ export function usePushToTalk(options: UsePushToTalkOptions = {}) {
           };
           update();
         } catch {}
-      }).catch(() => {
-        // Audio stream failed (e.g. mic in use by recognition), fallback gracefully
-      });
-    }
-  }, [lang, options, dispatchResult]);
 
-  const stopListening = useCallback(() => {
-    isStoppingRef.current = true;
-    cleanupAudio();
+        // Setup MediaRecorder
+        try {
+          const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+            ? 'audio/webm;codecs=opus'
+            : MediaRecorder.isTypeSupported('audio/webm')
+            ? 'audio/webm'
+            : 'audio/mp4';
 
-    if (!recognitionRef.current) {
-      setIsListening(false);
+          const recorder = new MediaRecorder(stream, { mimeType });
+          audioChunksRef.current = [];
+
+          recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) {
+              audioChunksRef.current.push(e.data);
+            }
+          };
+
+          recorder.start(100);
+          mediaRecorderRef.current = recorder;
+        } catch (recErr) {
+          console.warn('MediaRecorder init error:', recErr);
+        }
+      }
+    } catch (permErr: any) {
+      console.error('Microphone access denied:', permErr);
+      setError('Microphone access denied. Please click the address bar lock icon to allow microphone.');
       return;
     }
 
+    // 2. Start Web Speech API speculatively if available
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      try {
+        if (recognitionRef.current) {
+          try { recognitionRef.current.abort(); } catch {}
+          recognitionRef.current = null;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+        recognition.lang = lang;
+
+        recognition.onresult = (event: any) => {
+          let full = '';
+          for (let i = 0; i < event.results.length; i++) {
+            full += event.results[i][0].transcript;
+          }
+          const text = full.trim();
+          webSpeechTranscriptRef.current = text;
+          setTranscript(text);
+        };
+
+        recognition.onerror = (event: any) => {
+          if (event.error === 'network') {
+            console.info('WebSpeech returned network error (IDE webview detected). Seamlessly switching to local Whisper STT.');
+            hadWebSpeechNetworkErrorRef.current = true;
+          } else if (event.error !== 'no-speech') {
+            console.warn('WebSpeech error:', event.error);
+          }
+        };
+
+        recognition.start();
+        recognitionRef.current = recognition;
+      } catch (e) {
+        console.warn('SpeechRecognition start failed (will use local audio recorder):', e);
+      }
+    }
+
+    setIsListening(true);
+  }, [lang]);
+
+  const stopListening = useCallback(async () => {
     setIsListening(false);
     setIsProcessing(true);
 
-    try {
-      recognitionRef.current.stop();
-    } catch {}
+    // Stop speculative speech recognition
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch {}
+    }
 
-    // Safety timeout: if recognition.onend doesn't fire within 800ms, force dispatch
-    dispatchTimeoutRef.current = setTimeout(() => {
-      if (isStoppingRef.current) {
-        dispatchResult(transcriptRef.current);
+    // Stop MediaRecorder
+    let audioBlob: Blob | null = null;
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      await new Promise<void>((resolve) => {
+        if (!mediaRecorderRef.current) return resolve();
+        mediaRecorderRef.current.onstop = () => resolve();
+        try { mediaRecorderRef.current.stop(); } catch { resolve(); }
+      });
+      if (audioChunksRef.current.length > 0) {
+        audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
       }
-    }, 800);
-  }, [dispatchResult]);
+    }
+
+    cleanupAudio();
+
+    // Decision logic:
+    // If WebSpeech gave a solid transcript and didn't fail with network error:
+    const webSpeechText = webSpeechTranscriptRef.current.trim();
+    if (webSpeechText && !hadWebSpeechNetworkErrorRef.current) {
+      setTranscript(webSpeechText);
+      setIsProcessing(false);
+      options.onResult?.(webSpeechText);
+      return;
+    }
+
+    // Otherwise, use local Whisper STT via backend!
+    if (audioBlob && audioBlob.size > 1000) {
+      setTranscript('Audio samajh rahe hain (Local Whisper)...');
+      const whisperText = await transcribeAudioViaLocalWhisper(audioBlob);
+
+      if (whisperText) {
+        setTranscript(whisperText);
+        setIsProcessing(false);
+        options.onResult?.(whisperText);
+        return;
+      }
+    }
+
+    // If both returned nothing or silence
+    setIsProcessing(false);
+    setTranscript('');
+    if (!webSpeechText) {
+      console.log('No speech detected during recording window.');
+    }
+  }, [options]);
 
   const toggleLanguage = () => {
     setLang((prev) => (prev === 'hi-IN' ? 'en-IN' : 'hi-IN'));
