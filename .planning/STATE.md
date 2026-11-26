@@ -1,18 +1,18 @@
-# Project State
+# Project State: KaamNote (Prototype)
 
 ## Project Reference
 
 See: .planning/PROJECT.md (updated 2026-11-26)
 
 **Core value:** Shopkeepers can record and review their complete business hisaab accurately by speaking naturally in seconds, without disrupting customer service or typing figures.
-**Current focus:** Phase 1: Local Ledger & Cash/UPI Voice Recording Slice
+**Current focus:** Phase 1: Core Voice Ledger & Feedback Prototype
 
 ## Current Position
 
-Phase: 1 of 5 (Local Ledger & Cash/UPI Voice Recording Slice)
-Plan: 0 of 3 in current phase
+Phase: 1 of 2 (Core Voice Ledger & Feedback Prototype)
+Plan: 0 of 2 in current phase
 Status: Ready to plan
-Last activity: 2026-11-26 — Project initialized
+Last activity: 2026-11-26 — Project initialized with prototype scope
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -27,11 +27,8 @@ Progress: [░░░░░░░░░░] 0%
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 1. Local Ledger & Cash/UPI Voice Recording Slice | 0/3 | - | - |
-| 2. Clarification Loop & Expense Tracking | 0/2 | - | - |
-| 3. Customer Credit (Udhaar) & Khata Management | 0/2 | - | - |
-| 4. Conversational Hisaab Retrieval & Analytics | 0/2 | - | - |
-| 5. PWA Offline Hardening, Daylight UI & Polish | 0/2 | - | - |
+| 1. Core Voice Ledger & Feedback Prototype | 0/2 | - | - |
+| 2. Customer Khata & Conversational Hisaab Queries | 0/2 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: None
@@ -46,10 +43,9 @@ Progress: [░░░░░░░░░░] 0%
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
-- [Init]: Mobile-First PWA with React 19 + Vite for zero-install immediate smartphone access.
-- [Init]: Local-first architecture using Dexie.js (IndexedDB) for 100% offline reliability in busy bazaar environments.
-- [Init]: Strict Push-to-Talk (press-and-hold) voice capture to prevent background street noise false triggers.
-- [Init]: Vertical MVP roadmap structure (5 phases) starting with end-to-end voice sale recording and 1-tap Undo.
+- [Init]: Scoped to an interactive working prototype with 2 focused phases.
+- [Init]: Local-first in-browser Dexie.js (IndexedDB) with Web Audio and Web SpeechSynthesis for zero-lag prototype testing.
+- [Init]: Vertical MVP roadmap: Phase 1 delivers voice sales/expenses + undo; Phase 2 delivers customer khata + hisaab query Q&A.
 
 ### Pending Todos
 
@@ -61,14 +57,10 @@ None yet.
 
 ## Deferred Items
 
-Items acknowledged and carried forward from previous milestone close:
-
-| Category | Item | Status | Deferred At |
-|----------|------|--------|-------------|
-| *(none)* | | | |
+None.
 
 ## Session Continuity
 
 Last session: 2026-11-26 22:15
-Stopped at: Project initialization complete. Ready to plan Phase 1.
+Stopped at: Prototype initialization complete. Ready to plan Phase 1.
 Resume file: None
