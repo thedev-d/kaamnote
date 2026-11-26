@@ -64,10 +64,11 @@ export function usePushToTalk(options: UsePushToTalkOptions = {}) {
    */
   const transcribeAudioViaLocalWhisper = async (audioBlob: Blob): Promise<string> => {
     try {
-      const response = await fetch('/api/transcribe', {
+      const response = await fetch(`/api/transcribe?lang=${encodeURIComponent(lang)}`, {
         method: 'POST',
         headers: {
           'Content-Type': audioBlob.type || 'audio/webm',
+          'x-lang': lang,
         },
         body: audioBlob,
       });

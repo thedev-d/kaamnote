@@ -167,6 +167,15 @@ export const ledgerService = {
   },
 
   /**
+   * Finds customer by partial or exact name match.
+   */
+  async getCustomerByName(name: string): Promise<Customer | undefined> {
+    const clean = name.trim().toLowerCase();
+    const all = await db.customers.toArray();
+    return all.find((c) => c.name.toLowerCase().includes(clean) || clean.includes(c.name.toLowerCase()));
+  },
+
+  /**
    * Gets recent non-undone transactions.
    */
   async getRecentTransactions(limit = 30): Promise<Transaction[]> {

@@ -48,8 +48,79 @@ const testCases = [
   {
     input: 'Ramesh ka hisaab dikhao',
     expectedIntent: 'QUERY',
-    expectedTarget: 'total_sale',
+    expectedTarget: 'customer_balance',
     expectedParty: 'Ramesh',
+  },
+  // Real-world user logs & phonetic variations
+  {
+    input: 'Chai 40 kurta',
+    expectedType: 'EXPENSE',
+    expectedAmount: 40,
+    expectedParty: 'Chai',
+    expectedIntent: 'RECORD',
+  },
+  {
+    input: 'Kertia 100 Petrol',
+    expectedType: 'EXPENSE',
+    expectedAmount: 100,
+    expectedParty: 'Petrol',
+    expectedIntent: 'RECORD',
+  },
+  {
+    input: 'Udaar Ramesh 500.',
+    expectedType: 'UDHAAR_GIVEN',
+    expectedAmount: 500,
+    expectedParty: 'Ramesh',
+    expectedIntent: 'RECORD',
+  },
+  {
+    input: 'Dev 500 Udaar',
+    expectedType: 'UDHAAR_GIVEN',
+    expectedAmount: 500,
+    expectedParty: 'Dev',
+    expectedIntent: 'RECORD',
+  },
+  {
+    input: 'Jethin 500 Udaar',
+    expectedType: 'UDHAAR_GIVEN',
+    expectedAmount: 500,
+    expectedParty: 'Jethin',
+    expectedIntent: 'RECORD',
+  },
+  {
+    input: 'Kalpana 500 cash',
+    expectedType: 'SALE',
+    expectedAmount: 500,
+    expectedMethod: 'CASH',
+    expectedParty: 'Kalpana',
+    expectedIntent: 'RECORD',
+  },
+  {
+    input: 'A ji ki, sail, kitini, hui',
+    expectedIntent: 'QUERY',
+    expectedTarget: 'total_sale',
+  },
+  // Devanagari script cases
+  {
+    input: 'रमेश ५०० उधार',
+    expectedType: 'UDHAAR_GIVEN',
+    expectedAmount: 500,
+    expectedParty: 'रमेश',
+    expectedIntent: 'RECORD',
+  },
+  {
+    input: 'सेल ३०० कैश',
+    expectedType: 'SALE',
+    expectedAmount: 300,
+    expectedMethod: 'CASH',
+    expectedIntent: 'RECORD',
+  },
+  {
+    input: 'चाय ४० खर्चा',
+    expectedType: 'EXPENSE',
+    expectedAmount: 40,
+    expectedParty: 'चाय',
+    expectedIntent: 'RECORD',
   },
 ];
 
@@ -62,6 +133,10 @@ for (const tc of testCases) {
 
   if (result.intent !== tc.expectedIntent) {
     console.error(`FAIL: "${tc.input}" - expected intent ${tc.expectedIntent}, got ${result.intent}`);
+    ok = false;
+  }
+  if (tc.expectedTarget && result.queryTarget !== tc.expectedTarget) {
+    console.error(`FAIL: "${tc.input}" - expected target ${tc.expectedTarget}, got ${result.queryTarget}`);
     ok = false;
   }
   if (tc.expectedType && result.type !== tc.expectedType) {

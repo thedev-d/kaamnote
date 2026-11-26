@@ -48,23 +48,46 @@ export function App() {
 
     const parsed = parseSpeech(transcript);
 
-    // If intent is QUERY (e.g. "Aaj ki total sale kitni hui?")
+    // If intent is QUERY (e.g. "Aaj ki total sale kitni hui?", "Ramesh ka hisaab dikhao")
     if (parsed.intent === 'QUERY') {
       const summary = await ledgerService.getDailySummary(todayStr);
       let answer = '';
 
       if (parsed.queryTarget === 'cash_in_hand') {
         answer = `Aaj cash in hand ₹${summary.totalCash} hai.`;
+        ttsPlayer.speak(`Aaj cash in hand ${summary.totalCash} rupaye hai.`);
       } else if (parsed.queryTarget === 'total_upi') {
         answer = `Aaj UPI se kul ₹${summary.totalUpi} aaye hain.`;
+        ttsPlayer.speak(`Aaj UPI se kul ${summary.totalUpi} rupaye aaye hain.`);
       } else if (parsed.queryTarget === 'total_expenses') {
         answer = `Aaj kul kharcha ₹${summary.totalExpenses} hua hai.`;
+        ttsPlayer.speak(`Aaj kul kharcha ${summary.totalExpenses} rupaye hua hai.`);
+      } else if (parsed.queryTarget === 'customer_balance' && parsed.partyName) {
+        const cust = await ledgerService.getCustomerByName(parsed.partyName);
+        if (cust) {
+          if (cust.balance > 0) {
+            answer = `${cust.name} se ₹${cust.balance} lene baki hain (Udhaar).`;
+            ttsPlayer.speak(`${cust.name} se ${cust.balance} rupaye lene baki hain.`);
+          } else if (cust.balance < 0) {
+            answer = `${cust.name} ko ₹${Math.abs(cust.balance)} dene hain (Advance).`;
+            ttsPlayer.speak(`${cust.name} ko ${Math.abs(cust.balance)} rupaye dene hain.`);
+          } else {
+            answer = `${cust.name} ka hisaab barabar (₹0) hai.`;
+            ttsPlayer.speak(`${cust.name} ka hisaab barabar hai, koi baki nahi.`);
+          }
+        } else {
+          answer = `${parsed.partyName} ka koi baki khata nahi mila (₹0).`;
+          ttsPlayer.speak(`${parsed.partyName} ka koi baki record nahi mila.`);
+        }
+      } else if (parsed.queryTarget === 'customer_balance') {
+        answer = `Aaj kul udhaar ₹${summary.totalUdhaarGiven} diya gaya hai.`;
+        ttsPlayer.speak(`Aaj kul udhaar ${summary.totalUdhaarGiven} rupaye diya gaya hai.`);
       } else {
         answer = `Aaj ki total sale ₹${summary.totalSales} hui hai (Cash: ₹${summary.totalCash}, UPI: ₹${summary.totalUpi}).`;
+        ttsPlayer.speakQueryAnswer(summary, parsed.queryTarget);
       }
 
       setQueryAnswer(answer);
-      ttsPlayer.speakQueryAnswer(summary, parsed.queryTarget);
       return;
     }
 
@@ -285,6 +308,13 @@ export function App() {
               className="text-xs px-2.5 py-1 bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 rounded-lg active:scale-95 transition-transform font-bold cursor-pointer"
             >
               "Aaj ki sale kitni hui?" 🎤
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSpeechResult('Ramesh ka hisaab dikhao')}
+              className="text-xs px-2.5 py-1 bg-amber-950/70 border border-amber-500/40 text-amber-300 rounded-lg active:scale-95 transition-transform font-bold cursor-pointer"
+            >
+              "Ramesh hisaab dikhao" 👤
             </button>
           </div>
         </div>

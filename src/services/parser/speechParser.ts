@@ -1,20 +1,50 @@
-import type { ParsedSpeechResult, TransactionType, PaymentMethod, SpeechIntent } from '../../types/ledger';
+import type { ParsedSpeechResult, TransactionType, PaymentMethod } from '../../types/ledger';
+
+// Map Devanagari numerals to ASCII digits
+const DEVANAGARI_DIGITS: Record<string, string> = {
+  '०': '0', '१': '1', '२': '2', '३': '3', '४': '4',
+  '५': '5', '६': '6', '७': '7', '८': '8', '९': '9',
+};
+
+export function convertDevanagariDigits(text: string): string {
+  return text.replace(/[०-९]/g, (char) => DEVANAGARI_DIGITS[char] || char);
+}
 
 const HINDI_NUMBER_MAP: Record<string, number> = {
-  // Colloquial compounds
+  // Colloquial compounds (Hinglish + Devanagari)
   'dhai sau': 250,
+  'dhai so': 250,
+  'ढाई सौ': 250,
   'dedh sau': 150,
+  'dedh so': 150,
+  'डेढ़ सौ': 150,
   'sawa sau': 125,
+  'सवा सौ': 125,
   'paune do sau': 175,
+  'पौने दो सौ': 175,
   'paune teen sau': 275,
+  'पौने तीन सौ': 275,
   'dhai hazaar': 2500,
+  'dhai hazar': 2500,
+  'ढाई हजार': 2500,
+  'ढाई हज़ार': 2500,
   'dedh hazaar': 1500,
+  'dedh hazar': 1500,
+  'डेढ़ हजार': 1500,
+  'char sau': 400,
+  'chaar sau': 400,
+  'tarso': 400,
+  'paanch sau': 500,
+  'panch sau': 500,
+  'panzo sau': 500,
+  'panzo': 500,
 
-  // Single numbers & tens
+  // Single numbers & tens (Hinglish)
   ek: 1,
   do: 2,
   teen: 3,
   char: 4,
+  chaar: 4,
   paanch: 5,
   panch: 5,
   chhe: 6,
@@ -48,26 +78,69 @@ const HINDI_NUMBER_MAP: Record<string, number> = {
   assi: 80,
   nabbe: 90,
   sau: 100,
+  so: 100,
   hazaar: 1000,
   hazar: 1000,
   lakh: 100000,
+  laakh: 100000,
+
+  // Devanagari words
+  'एक': 1,
+  'दो': 2,
+  'तीन': 3,
+  'चार': 4,
+  'पाँच': 5,
+  'पांच': 5,
+  'छह': 6,
+  'छः': 6,
+  'सात': 7,
+  'आठ': 8,
+  'नौ': 9,
+  'दस': 10,
+  'ग्यारह': 11,
+  'बारह': 12,
+  'तेरह': 13,
+  'चौदह': 14,
+  'पंद्रह': 15,
+  'सोलह': 16,
+  'सत्रह': 17,
+  'अट्ठारह': 18,
+  'उन्नीस': 19,
+  'बीस': 20,
+  'पच्चीस': 25,
+  'तीस': 30,
+  'पैंतीस': 35,
+  'चालीस': 40,
+  'पैंतालीस': 45,
+  'पचास': 50,
+  'पचपन': 55,
+  'साठ': 60,
+  'सत्तर': 70,
+  'अस्सी': 80,
+  'नब्बे': 90,
+  'सौ': 100,
+  'हजार': 1000,
+  'हज़ार': 1000,
+  'लाख': 100000,
 };
 
 /**
  * Normalizes colloquial words and extracts amounts from text.
  */
 export function extractAmount(text: string): number | undefined {
-  const clean = text.toLowerCase().replace(/,/g, '');
+  // Convert Devanagari digits (०-९) to ASCII
+  const textWithAsciiDigits = convertDevanagariDigits(text);
+  const clean = textWithAsciiDigits.toLowerCase().replace(/,/g, '');
 
-  // 1. Check direct compound matches like "dhai sau", "dedh hazaar"
+  // 1. Check direct compound matches like "dhai sau", "dedh hazaar", "ढाई सौ"
   for (const [phrase, value] of Object.entries(HINDI_NUMBER_MAP)) {
     if (phrase.includes(' ') && clean.includes(phrase)) {
       return value;
     }
   }
 
-  // 2. Check for numeric digits like "300", "500.00", "₹1200", "Rs 50"
-  const digitMatch = clean.match(/(?:(?:rs\.?|inr|₹|rupees?|rupaye?)\s*)?(\d+(?:\.\d+)?)/i);
+  // 2. Check for numeric digits like "300", "500.00", "₹1200", "Rs 50", "40"
+  const digitMatch = clean.match(/(?:(?:rs\.?|inr|₹|rupees?|rupaye?|rupya|रुपये|रुपए)\s*)?(\d+(?:\.\d+)?)/i);
   if (digitMatch && digitMatch[1]) {
     const val = parseFloat(digitMatch[1]);
     if (!isNaN(val) && val > 0) return Math.round(val);
@@ -76,10 +149,12 @@ export function extractAmount(text: string): number | undefined {
   // 3. Check for single Hindi/vernacular words
   for (const [word, value] of Object.entries(HINDI_NUMBER_MAP)) {
     if (!word.includes(' ')) {
-      const regex = new RegExp(`\\b${word}\\b`, 'i');
+      const regex = new RegExp(`(?:^|[\\s.,!?;:])${word}(?:$|[\\s.,!?;:])`, 'i');
       if (regex.test(clean)) {
-        // Look for multipliers like "do sau" (200), "teen hazaar" (3000)
-        const multiMatch = clean.match(new RegExp(`(\\d+|ek|do|teen|char|paanch|chhe|saat|aath|nau|das)\\s+${word}`, 'i'));
+        // Look for multipliers like "do sau" (200), "teen hazaar" (3000), "दो सौ"
+        const multiMatch = clean.match(
+          new RegExp(`(\\d+|ek|do|teen|char|chaar|paanch|panch|chhe|che|saat|aath|nau|das|एक|दो|तीन|चार|पाँच|पांच|छह|सात|आठ|नौ|दस)\\s+${word}`, 'i')
+        );
         if (multiMatch && multiMatch[1]) {
           const multVal = isNaN(Number(multiMatch[1]))
             ? HINDI_NUMBER_MAP[multiMatch[1].toLowerCase()] || 1
@@ -95,32 +170,66 @@ export function extractAmount(text: string): number | undefined {
 }
 
 /**
- * Extracts party or customer name from speech.
+ * Extracts party, customer or expense item name from speech.
  */
 export function extractPartyName(text: string, type: TransactionType): string | undefined {
-  const clean = text.replace(/[.,/#!$%^&*;:{}=\-_`~()]/g, ' ').trim();
+  const textWithAsciiDigits = convertDevanagariDigits(text);
+  const clean = textWithAsciiDigits.replace(/[.,/#!$%^&*;:{}=\-_`~()?"']/g, ' ').trim();
 
-  // Common stop words to strip out
+  // Comprehensive stop words list
   const stopWords = new Set([
-    'sale', 'bikri', 'cash', 'nagad', 'upi', 'online', 'rupaye', 'rupees', 'rs', 'inr',
-    'udhaar', 'udhar', 'jama', 'wapas', 'kharcha', 'expense', 'ka', 'ki', 'ke', 'ko',
-    'se', 'ne', 'mein', 'diye', 'liye', 'hua', 'hui', 'likh', 'do', 'aaj', 'kal',
-    'please', 'note', 'karo', 'kar', 'lo', 'pe', 'par',
-    'hisaab', 'hisab', 'dikhao', 'batao', 'total', 'kitna', 'kitni', 'baki', 'kya', 'hai',
-    // Number words
-    'ek', 'do', 'teen', 'char', 'paanch', 'panch', 'chhe', 'che', 'saat', 'aath', 'nau', 'das',
+    // Sales keywords & mis-transcriptions
+    'sale', 'sales', 'sail', 'sel', "c'il", 'bikri', 'becha', 'bechi', 'beche', 'सेल', 'बिक्री',
+
+    // Payment modes & mis-transcriptions
+    'cash', 'gash', 'kash', 'ges', 'nagad', 'rokhad', 'rokda', 'कैश', 'नकद',
+    'upi', 'online', 'gpay', 'googlepay', 'phonepe', 'paytm', 'qr', 'scanner', 'यूपीआई',
+
+    // Currencies & units
+    'rupaye', 'rupees', 'rupee', 'rupya', 'rs', 'inr', 'रुपये', 'रुपए',
+
+    // Credit (Udhaar) keywords & mis-transcriptions
+    'udhaar', 'udhar', 'udaar', 'udar', 'oudhar', 'baki', 'baaki', 'baqi', 'credit', 'khata', 'उधार', 'बाकी', 'खाता',
+
+    // Repayment keywords
+    'jama', 'wapas', 'wapis', 'repay', 'chuktaye', 'chukta', 'vasool', 'vasooli', 'जमा', 'वापस',
+
+    // Expense keywords & mis-transcriptions (like "kurta", "kertia")
+    'kharcha', 'kharch', 'karcha', 'kurta', 'kertia', 'expense', 'expenses', 'bill', 'खर्चा', 'खर्च',
+
+    // Grammar particles & fillers
+    'a', 'ji', 'aa', 'aah', 'ah', 'to', 'bhi',
+    'ka', 'ki', 'ke', 'ko', 'se', 'ne', 'mein', 'diye', 'liye', 'diya', 'liya', 'hua', 'hui',
+    'likh', 'do', 'aaj', 'kal', 'parson', 'pe', 'par', 'hai', 'kya', 'tha', 'the',
+    'please', 'note', 'karo', 'kar', 'lo', 'de', 'bhai',
+    'का', 'की', 'के', 'को', 'से', 'ने', 'में', 'दिए', 'लिए', 'दिया', 'लिया', 'हुआ', 'हुई',
+    'लिख', 'दो', 'आज', 'कल', 'पे', 'पर', 'है', 'क्या', 'था', 'करो',
+
+    // Query words
+    'hisaab', 'hisab', 'dikhao', 'batao', 'total', 'kitna', 'kitni', 'kitini', 'kitinie', 'kitti', 'kitta',
+    'summary', 'bataiye', 'कितना', 'कितनी', 'हिसाब', 'दिखाओ', 'बताओ',
+
+    // Numbers (Hinglish & Devanagari)
+    'ek', 'do', 'teen', 'char', 'chaar', 'paanch', 'panch', 'panzo', 'chhe', 'che', 'saat', 'aath', 'nau', 'das',
     'gyarah', 'barah', 'terah', 'chaudah', 'pandrah', 'solah', 'satrah', 'atharah', 'unnis', 'bees',
     'pachees', 'tees', 'paintis', 'challis', 'chalis', 'pentalis', 'pachas', 'pachpan',
-    'saath', 'sath', 'pasath', 'sattar', 'assi', 'nabbe', 'sau', 'hazaar', 'hazar', 'lakh',
-    'dhai', 'dedh', 'sawa', 'paune'
+    'saath', 'sath', 'pasath', 'sattar', 'assi', 'nabbe', 'sau', 'so', 'hazaar', 'hazar', 'lakh', 'laakh',
+    'dhai', 'dedh', 'sawa', 'paune', 'tarso',
+    'एक', 'दो', 'तीन', 'चार', 'पाँच', 'पांच', 'छह', 'छः', 'सात', 'आठ', 'नौ', 'दस',
+    'ग्यारह', 'बारह', 'तेरह', 'चौदह', 'पंद्रह', 'सोलह', 'सत्रह', 'अट्ठारह', 'उन्नीस', 'बीस',
+    'पच्चीस', 'तीस', 'पैंतीस', 'चालीस', 'पैंतालीस', 'पचास', 'पचपन',
+    'साठ', 'सत्तर', 'अस्सी', 'नब्बे', 'सौ', 'हजार', 'हज़ार', 'लाख',
   ]);
 
-  const words = clean.split(/\s+/).filter((w) => !stopWords.has(w.toLowerCase()) && isNaN(Number(w)));
+  const words = clean
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length > 0 && !stopWords.has(w.toLowerCase()) && isNaN(Number(w)));
 
   if (words.length > 0) {
-    // Return capitalized party name
+    // Return capitalized party/item name
     return words
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(' ');
   }
 
@@ -133,55 +242,152 @@ export function extractPartyName(text: string, type: TransactionType): string | 
  */
 export function parseSpeech(transcript: string): ParsedSpeechResult {
   const text = transcript.trim();
-  const lower = text.toLowerCase();
+  const lower = convertDevanagariDigits(text).toLowerCase();
 
-  // Detect QUERY intent
+  // 1. Detect QUERY intent
   const isQuery =
     lower.includes('kitna') ||
     lower.includes('kitni') ||
+    lower.includes('kitini') ||
+    lower.includes('kitinie') ||
+    lower.includes('kitne') ||
+    lower.includes('kitti') ||
+    lower.includes('kitta') ||
     lower.includes('total') ||
     lower.includes('hisaab') ||
+    lower.includes('hisab') ||
     lower.includes('dikhao') ||
     lower.includes('batao') ||
+    lower.includes('bataiye') ||
     lower.includes('summary') ||
-    lower.includes('baki');
+    lower.includes('baki') ||
+    lower.includes('baaki') ||
+    lower.includes('कितना') ||
+    lower.includes('कितनी') ||
+    lower.includes('कितने') ||
+    lower.includes('हिसाब') ||
+    lower.includes('दिखाओ') ||
+    lower.includes('बताओ') ||
+    // Common Whisper phonetic mangles for "Aaj ki sale kitni hui"
+    /(?:a\s*ji|aah|a\s*ja).*sail/i.test(lower);
 
-  if (isQuery && !lower.includes('likh') && !lower.includes('darj')) {
+  // If query indicators present and it's not a record command like "udhaar likh do"
+  const isRecordCommand = lower.includes('likh') || lower.includes('darj') || lower.includes('note kar');
+
+  if (isQuery && !isRecordCommand) {
+    const partyName = extractPartyName(text, 'SALE');
     let queryTarget = 'total_sale';
-    if (lower.includes('cash')) queryTarget = 'cash_in_hand';
-    else if (lower.includes('upi')) queryTarget = 'total_upi';
-    else if (lower.includes('udhaar') || lower.includes('baki')) queryTarget = 'customer_balance';
-    else if (lower.includes('kharcha')) queryTarget = 'total_expenses';
+
+    if (partyName && (lower.includes('hisaab') || lower.includes('hisab') || lower.includes('batao') || lower.includes('dikhao') || lower.includes('khata'))) {
+      queryTarget = 'customer_balance';
+    } else if (lower.includes('cash') || lower.includes('gash') || lower.includes('kash') || lower.includes('nagad') || lower.includes('कैश') || lower.includes('नकद')) {
+      queryTarget = 'cash_in_hand';
+    } else if (lower.includes('upi') || lower.includes('online') || lower.includes('gpay') || lower.includes('phonepe') || lower.includes('paytm') || lower.includes('यूपीआई')) {
+      queryTarget = 'total_upi';
+    } else if (lower.includes('udhaar') || lower.includes('udhar') || lower.includes('udaar') || lower.includes('udar') || lower.includes('oudhar') || lower.includes('baki') || lower.includes('baaki') || lower.includes('उधार') || lower.includes('बाकी')) {
+      queryTarget = 'customer_balance';
+    } else if (lower.includes('kharcha') || lower.includes('kharch') || lower.includes('karcha') || lower.includes('kurta') || lower.includes('kertia') || lower.includes('expense') || lower.includes('खर्चा') || lower.includes('खर्च')) {
+      queryTarget = 'total_expenses';
+    }
 
     let dateQuery = 'today';
-    if (lower.includes('kal')) dateQuery = 'yesterday';
+    if (lower.includes('kal') || lower.includes('कल')) {
+      dateQuery = 'yesterday';
+    }
 
     return {
       rawTranscript: text,
       intent: 'QUERY',
       queryTarget,
       dateQuery,
-      partyName: extractPartyName(text, 'SALE'),
-      confidence: 0.9,
+      partyName,
+      confidence: 0.95,
     };
   }
 
-  // Detect Transaction Type
+  // 2. Detect Transaction Type
   let type: TransactionType = 'SALE';
 
-  if (lower.includes('udhaar') || lower.includes('udhar') || lower.includes('credit') || lower.includes('baki')) {
-    type = 'UDHAAR_GIVEN';
-  } else if (lower.includes('jama') || lower.includes('wapas') || lower.includes('repay') || lower.includes('chuktaye') || lower.includes('paise de')) {
+  const hasUdhaarKeywords =
+    lower.includes('udhaar') ||
+    lower.includes('udhar') ||
+    lower.includes('udaar') ||
+    lower.includes('udar') ||
+    lower.includes('oudhar') ||
+    lower.includes('credit') ||
+    lower.includes('baki') ||
+    lower.includes('baaki') ||
+    lower.includes('baqi') ||
+    lower.includes('khata') ||
+    lower.includes('उधार') ||
+    lower.includes('बाकी') ||
+    lower.includes('खाता');
+
+  const hasRepayKeywords =
+    lower.includes('jama') ||
+    lower.includes('wapas') ||
+    lower.includes('wapis') ||
+    lower.includes('repay') ||
+    lower.includes('chuktaye') ||
+    lower.includes('chukta') ||
+    lower.includes('paise de') ||
+    lower.includes('mil gaya') ||
+    lower.includes('mil gaye') ||
+    lower.includes('vasooli') ||
+    lower.includes('vasool') ||
+    lower.includes('जमा') ||
+    lower.includes('वापस') ||
+    lower.includes('वसूल');
+
+  const hasExpenseKeywords =
+    lower.includes('kharcha') ||
+    lower.includes('kharch') ||
+    lower.includes('karcha') ||
+    lower.includes('kurta') || // Phonetic Whisper mis-hearing for "kharcha"
+    lower.includes('kertia') || // Phonetic Whisper mis-hearing for "kharcha"
+    lower.includes('expense') ||
+    lower.includes('expenses') ||
+    lower.includes('bill') ||
+    lower.includes('chai') ||
+    lower.includes('petrol') ||
+    lower.includes('diesel') ||
+    lower.includes('kiraya') ||
+    lower.includes('nashta') ||
+    lower.includes('khana') ||
+    lower.includes('doodh') ||
+    lower.includes('बिजली') ||
+    lower.includes('किराया') ||
+    lower.includes('पेट्रोल') ||
+    lower.includes('चाय') ||
+    lower.includes('खर्चा') ||
+    lower.includes('खर्च');
+
+  if (hasRepayKeywords) {
     type = 'UDHAAR_COLLECTED';
-  } else if (lower.includes('kharcha') || lower.includes('expense') || lower.includes('bill') || lower.includes('chai') || lower.includes('petrol') || lower.includes('kiraya')) {
+  } else if (hasUdhaarKeywords) {
+    type = 'UDHAAR_GIVEN';
+  } else if (hasExpenseKeywords) {
     type = 'EXPENSE';
   } else {
     type = 'SALE';
   }
 
-  // Detect Payment Method
+  // 3. Detect Payment Method
   let paymentMethod: PaymentMethod = 'CASH';
-  if (lower.includes('upi') || lower.includes('online') || lower.includes('gpay') || lower.includes('phonepe') || lower.includes('paytm') || lower.includes('qr') || lower.includes('scanner')) {
+  const hasUpiKeywords =
+    lower.includes('upi') ||
+    lower.includes('online') ||
+    lower.includes('gpay') ||
+    lower.includes('google pay') ||
+    lower.includes('phonepe') ||
+    lower.includes('phone pe') ||
+    lower.includes('paytm') ||
+    lower.includes('qr') ||
+    lower.includes('scanner') ||
+    lower.includes('यूपीआई') ||
+    lower.includes('ऑनलाइन');
+
+  if (hasUpiKeywords) {
     paymentMethod = 'UPI';
   } else if (type === 'UDHAAR_GIVEN') {
     paymentMethod = 'UDHAAR';
@@ -189,7 +395,7 @@ export function parseSpeech(transcript: string): ParsedSpeechResult {
     paymentMethod = 'CASH';
   }
 
-  // Extract Amount
+  // 4. Extract Amount & Party Name
   const amount = extractAmount(text);
   const partyName = extractPartyName(text, type);
 
