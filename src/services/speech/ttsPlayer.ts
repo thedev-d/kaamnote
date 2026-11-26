@@ -53,37 +53,17 @@ class TtsPlayer {
   }
 
   /**
-   * Generates and speaks natural Hindi confirmation for a transaction.
+   * Voice confirmations removed per user preference.
    */
-  public speakConfirmation(tx: Transaction) {
-    let message = '';
-    const party = tx.partyName ? `${tx.partyName} ka ` : '';
-
-    switch (tx.type) {
-      case 'SALE':
-        message = `Sale ${tx.amount} rupaye ${tx.paymentMethod === 'UPI' ? 'UPI' : 'cash'} darj ho gayi.`;
-        break;
-      case 'EXPENSE':
-        message = `${tx.partyName || 'Dukan'} ${tx.amount} rupaye kharcha likh diya gaya.`;
-        break;
-      case 'UDHAAR_GIVEN':
-        message = `${tx.partyName || 'Grahak'} ke ${tx.amount} rupaye udhaar likh diye gaye.`;
-        break;
-      case 'UDHAAR_COLLECTED':
-        message = `${tx.partyName || 'Grahak'} se ${tx.amount} rupaye jama ho gaye.`;
-        break;
-      default:
-        message = `${tx.amount} rupaye darj ho gaye.`;
-    }
-
-    this.speak(message);
+  public speakConfirmation(_tx: Transaction) {
+    // Talkback confirmation removed
   }
 
   /**
    * Speaks rollback confirmation.
    */
   public speakUndo() {
-    this.speak('Pichla entry wapas le liya gaya.');
+    // Talkback confirmation removed
   }
 
   /**

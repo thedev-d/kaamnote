@@ -104,12 +104,10 @@ export function App() {
       });
 
       setLastTx(created);
-      ttsPlayer.speakConfirmation(created);
     } else {
-      // Ambiguous speech notice
+      // Ambiguous speech notice (display visually, no voice talkback)
       const msg = `Samajh nahi aaya: "${transcript}". Kripya amount aur cash/upi bolein.`;
       setQueryAnswer(msg);
-      ttsPlayer.speak(msg);
     }
   };
 
@@ -131,7 +129,6 @@ export function App() {
     const success = await ledgerService.undoTransaction(id);
     if (success) {
       setLastTx(null);
-      ttsPlayer.speakUndo();
     }
   };
 
