@@ -11,8 +11,8 @@ let transcriberPromise = null;
 
 function getTranscriber() {
   if (!transcriberPromise) {
-    console.log('[Whisper Server] Initializing Xenova/whisper-base multilingual model...');
-    transcriberPromise = pipeline('automatic-speech-recognition', 'Xenova/whisper-base', {
+    console.log('[Whisper Server] Initializing Xenova/whisper-tiny multilingual model...');
+    transcriberPromise = pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
       quantized: true,
     });
   }
@@ -79,12 +79,6 @@ export function createTranscribeMiddleware() {
         const transcribeOpts = {
           task: 'transcribe',
         };
-
-        if (reqLang.startsWith('hi')) {
-          transcribeOpts.language = 'hindi';
-        } else if (reqLang.startsWith('en')) {
-          transcribeOpts.language = 'english';
-        }
 
         const output = await transcriber(float32, transcribeOpts);
 

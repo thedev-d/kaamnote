@@ -14,6 +14,9 @@ export interface UsePushToTalkOptions {
 }
 
 export function usePushToTalk(options: UsePushToTalkOptions = {}) {
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+
   const [isListening, setIsListening] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [transcript, setTranscript] = useState('');
@@ -218,36 +221,40 @@ export function usePushToTalk(options: UsePushToTalkOptions = {}) {
 
     cleanupAudio();
 
+    const optionsCurrent = optionsRef.current;
+
     // Decision logic:
     // If WebSpeech gave a solid transcript and didn't fail with network error:
     const webSpeechText = webSpeechTranscriptRef.current.trim();
     if (webSpeechText && !hadWebSpeechNetworkErrorRef.current) {
       setTranscript(webSpeechText);
       setIsProcessing(false);
-      options.onResult?.(webSpeechText);
+      optionsCurrent.onResult?.(webSpeechText);
       return;
     }
 
     // Otherwise, use local Whisper STT via backend!
     if (audioBlob && audioBlob.size > 1000) {
-      setTranscript('Audio samajh rahe hain (Local Whisper)...');
+      setTranscript('Hisaab samajh rahe hain (Local Whisper)...');
       const whisperText = await transcribeAudioViaLocalWhisper(audioBlob);
 
-      if (whisperText) {
+      if (whisperText && whisperText.trim().length > 0) {
         setTranscript(whisperText);
         setIsProcessing(false);
-        options.onResult?.(whisperText);
+        optionsCurrent.onResult?.(whisperText);
+        return;
+      } else {
+        setIsProcessing(false);
+        setTranscript('Aawaz saaf nahi aayi, kripya dobara bolein');
+        setTimeout(() => setTranscript(''), 3500);
         return;
       }
+    } else {
+      setIsProcessing(false);
+      setTranscript('Mic button daba kar hisaab bolein, fir chhod dein');
+      setTimeout(() => setTranscript(''), 3500);
     }
-
-    // If both returned nothing or silence
-    setIsProcessing(false);
-    setTranscript('');
-    if (!webSpeechText) {
-      console.log('No speech detected during recording window.');
-    }
-  }, [options]);
+  }, []);
 
   const toggleLanguage = () => {
     setLang((prev) => (prev === 'hi-IN' ? 'en-IN' : 'hi-IN'));
