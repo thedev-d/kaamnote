@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { Mic, Globe, Loader2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { Mic, MicOff, Globe, Loader2, Sparkles } from 'lucide-react';
 
 interface PttButtonProps {
   isListening: boolean;
@@ -22,36 +22,11 @@ export const PttButton: React.FC<PttButtonProps> = ({
   onStart,
   onStop,
 }) => {
-  // Push-To-Talk (Hold) by default as requested for noisy shop environments
-  const [clickMode, setClickMode] = useState<'hold' | 'tap'>('hold');
-  const isHoldingRef = useRef(false);
+  // Allow switching between Push-To-Talk (Hold) and Tap-To-Talk (Click to start/stop)
+  const [clickMode, setClickMode] = useState<'hold' | 'tap'>('tap');
 
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if (clickMode === 'hold') {
-      e.preventDefault();
-      isHoldingRef.current = true;
-      if (!isListening) onStart();
-    }
-  };
-
-  const handlePointerUp = (e: React.PointerEvent) => {
-    if (clickMode === 'hold' && isHoldingRef.current) {
-      e.preventDefault();
-      isHoldingRef.current = false;
-      if (isListening) onStop();
-    }
-  };
-
-  const handlePointerLeave = (e: React.PointerEvent) => {
-    if (clickMode === 'hold' && isHoldingRef.current) {
-      isHoldingRef.current = false;
-      if (isListening) onStop();
-    }
-  };
-
-  const handleClick = (e: React.MouseEvent) => {
+  const handleTap = () => {
     if (clickMode === 'tap') {
-      e.preventDefault();
       if (isListening) {
         onStop();
       } else {
@@ -65,19 +40,14 @@ export const PttButton: React.FC<PttButtonProps> = ({
       {/* Live transcript or status bubble */}
       <div className="h-9 flex items-center justify-center">
         {isProcessing ? (
-          <div className="px-4 py-1 bg-amber-500/20 border border-amber-500/50 rounded-full text-amber-300 text-xs font-semibold flex items-center gap-2 shadow-md animate-pulse">
+          <div className="px-4 py-1 bg-amber-500/20 border border-amber-500/50 rounded-full text-amber-300 text-xs font-semibold flex items-center gap-2 shadow-md">
             <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
             <span>Hisaab samajh rahe hain...</span>
           </div>
         ) : isListening ? (
           <div className="px-4 py-1.5 bg-rose-500/20 border border-rose-500/60 rounded-full text-rose-300 text-xs font-semibold animate-pulse flex items-center gap-2 max-w-sm truncate shadow-lg">
             <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping shrink-0" />
-            <span className="truncate">{transcript || (clickMode === 'hold' ? 'Daba kar rakhein aur bolein...' : 'Sun rahe hain... hisaab bolein')}</span>
-          </div>
-        ) : transcript ? (
-          <div className="px-3.5 py-1 bg-slate-800/90 border border-slate-700 rounded-full text-emerald-300 text-xs font-semibold flex items-center gap-2 max-w-sm truncate shadow-md animate-in fade-in">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-            <span className="truncate">{transcript}</span>
+            <span className="truncate">{transcript || 'Sun rahe hain... hisaab bolein'}</span>
           </div>
         ) : (
           <div className="flex items-center gap-2 text-xs text-slate-400 font-medium">
@@ -110,11 +80,19 @@ export const PttButton: React.FC<PttButtonProps> = ({
 
         <button
           type="button"
-          onClick={handleClick}
-          onPointerDown={handlePointerDown}
-          onPointerUp={handlePointerUp}
-          onPointerLeave={handlePointerLeave}
-          onPointerCancel={handlePointerLeave}
+          onClick={handleTap}
+          onPointerDown={(e) => {
+            if (clickMode === 'hold') {
+              e.preventDefault();
+              onStart();
+            }
+          }}
+          onPointerUp={(e) => {
+            if (clickMode === 'hold') {
+              e.preventDefault();
+              onStop();
+            }
+          }}
           onContextMenu={(e) => e.preventDefault()}
           className={`relative z-10 w-20 h-20 rounded-full flex flex-col items-center justify-center shadow-2xl transition-all active:scale-95 touch-none select-none cursor-pointer ${
             isListening
@@ -144,7 +122,7 @@ export const PttButton: React.FC<PttButtonProps> = ({
         <button
           type="button"
           onClick={() => setClickMode((m) => (m === 'tap' ? 'hold' : 'tap'))}
-          className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
+          className="text-[11px] px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors flex items-center gap-1"
         >
           <span>Mode:</span>
           <span className="font-bold text-amber-400 uppercase">{clickMode === 'tap' ? 'Tap to Speak' : 'Hold to Speak'}</span>
@@ -154,7 +132,7 @@ export const PttButton: React.FC<PttButtonProps> = ({
         <button
           type="button"
           onClick={onToggleLang}
-          className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
+          className="text-[11px] px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors flex items-center gap-1"
         >
           <Globe className="w-3 h-3 text-emerald-400" />
           <span>Bhasha:</span>
