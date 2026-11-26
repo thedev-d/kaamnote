@@ -1,38 +1,68 @@
-import React from 'react';
-import { Mic } from 'lucide-react';
+import React, { useState } from 'react';
+import { Mic, MicOff, Globe, Loader2, Sparkles } from 'lucide-react';
 
 interface PttButtonProps {
   isListening: boolean;
+  isProcessing: boolean;
   audioLevel: number;
   transcript?: string;
+  lang: string;
+  onToggleLang: () => void;
   onStart: () => void;
   onStop: () => void;
 }
 
 export const PttButton: React.FC<PttButtonProps> = ({
   isListening,
+  isProcessing,
   audioLevel,
   transcript,
+  lang,
+  onToggleLang,
   onStart,
   onStop,
 }) => {
+  // Allow switching between Push-To-Talk (Hold) and Tap-To-Talk (Click to start/stop)
+  const [clickMode, setClickMode] = useState<'hold' | 'tap'>('tap');
+
+  const handleTap = () => {
+    if (clickMode === 'tap') {
+      if (isListening) {
+        onStop();
+      } else {
+        onStart();
+      }
+    }
+  };
+
   return (
-    <div className="flex flex-col items-center justify-center gap-3">
-      {/* Live transcript bubble while holding */}
-      <div className="h-10 flex items-center justify-center">
-        {isListening ? (
-          <div className="px-4 py-1.5 bg-rose-500/20 border border-rose-500/50 rounded-full text-rose-300 text-sm font-medium animate-pulse flex items-center gap-2 max-w-xs truncate shadow-lg">
-            <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-            <span>{transcript || 'Suno... hisaab bolein'}</span>
+    <div className="flex flex-col items-center justify-center gap-2.5">
+      {/* Live transcript or status bubble */}
+      <div className="h-9 flex items-center justify-center">
+        {isProcessing ? (
+          <div className="px-4 py-1 bg-amber-500/20 border border-amber-500/50 rounded-full text-amber-300 text-xs font-semibold flex items-center gap-2 shadow-md">
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
+            <span>Hisaab samajh rahe hain...</span>
+          </div>
+        ) : isListening ? (
+          <div className="px-4 py-1.5 bg-rose-500/20 border border-rose-500/60 rounded-full text-rose-300 text-xs font-semibold animate-pulse flex items-center gap-2 max-w-sm truncate shadow-lg">
+            <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping shrink-0" />
+            <span className="truncate">{transcript || 'Sun rahe hain... hisaab bolein'}</span>
           </div>
         ) : (
-          <div className="text-xs text-slate-400 font-medium tracking-wide">
-            Dabakar bolein: "Sale 300 cash", "Ramesh udhaar 500"
+          <div className="flex items-center gap-2 text-xs text-slate-400 font-medium">
+            <span>Example:</span>
+            <span className="text-slate-300 font-semibold bg-slate-800 px-2 py-0.5 rounded border border-slate-700">
+              "Sale 300 cash"
+            </span>
+            <span className="text-slate-300 font-semibold bg-slate-800 px-2 py-0.5 rounded border border-slate-700">
+              "Ramesh 500 udhaar"
+            </span>
           </div>
         )}
       </div>
 
-      {/* Main Push-To-Talk Button */}
+      {/* Main Microphone Button */}
       <div className="relative flex items-center justify-center">
         {/* Pulsing ring animation */}
         {isListening && (
@@ -50,36 +80,64 @@ export const PttButton: React.FC<PttButtonProps> = ({
 
         <button
           type="button"
+          onClick={handleTap}
           onPointerDown={(e) => {
-            e.preventDefault();
-            onStart();
+            if (clickMode === 'hold') {
+              e.preventDefault();
+              onStart();
+            }
           }}
           onPointerUp={(e) => {
-            e.preventDefault();
-            onStop();
-          }}
-          onPointerLeave={(e) => {
-            e.preventDefault();
-            if (isListening) onStop();
+            if (clickMode === 'hold') {
+              e.preventDefault();
+              onStop();
+            }
           }}
           onContextMenu={(e) => e.preventDefault()}
-          className={`relative z-10 w-24 h-24 rounded-full flex flex-col items-center justify-center shadow-2xl transition-transform active:scale-95 touch-none select-none cursor-pointer ${
+          className={`relative z-10 w-20 h-20 rounded-full flex flex-col items-center justify-center shadow-2xl transition-all active:scale-95 touch-none select-none cursor-pointer ${
             isListening
-              ? 'bg-gradient-to-tr from-rose-600 to-red-500 text-white shadow-rose-500/50 scale-105 ring-4 ring-rose-400/50'
-              : 'bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-emerald-500/30 hover:brightness-110'
+              ? 'bg-gradient-to-tr from-rose-600 to-red-500 text-white shadow-rose-500/50 scale-105 ring-4 ring-rose-400/50 animate-pulse'
+              : isProcessing
+              ? 'bg-amber-600 text-white animate-pulse'
+              : 'bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-emerald-500/30 hover:brightness-110 ring-2 ring-emerald-400/30'
           }`}
         >
-          <Mic className={`w-9 h-9 transition-transform ${isListening ? 'scale-110 animate-bounce' : ''}`} />
-          <span className="text-[10px] font-bold uppercase tracking-wider mt-1">
-            {isListening ? 'Release' : 'Hold'}
+          {isProcessing ? (
+            <Loader2 className="w-8 h-8 animate-spin" />
+          ) : isListening ? (
+            <Mic className="w-8 h-8 scale-110 animate-bounce" />
+          ) : (
+            <Mic className="w-8 h-8" />
+          )}
+
+          <span className="text-[10px] font-bold uppercase tracking-wider mt-0.5">
+            {isProcessing ? 'Wait' : isListening ? (clickMode === 'hold' ? 'Release' : 'Stop') : clickMode === 'hold' ? 'Hold' : 'Tap'}
           </span>
         </button>
       </div>
 
-      <div className="text-center">
-        <span className="text-xs text-slate-400 font-semibold block">
-          {isListening ? 'Chhodte hi entry darj hogi' : 'Press & Hold to Record (दबाए रखें)'}
-        </span>
+      {/* Mode & Language Controls */}
+      <div className="flex items-center gap-3 mt-0.5">
+        {/* Toggle Mode: Tap vs Hold */}
+        <button
+          type="button"
+          onClick={() => setClickMode((m) => (m === 'tap' ? 'hold' : 'tap'))}
+          className="text-[11px] px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors flex items-center gap-1"
+        >
+          <span>Mode:</span>
+          <span className="font-bold text-amber-400 uppercase">{clickMode === 'tap' ? 'Tap to Speak' : 'Hold to Speak'}</span>
+        </button>
+
+        {/* Language selector toggle */}
+        <button
+          type="button"
+          onClick={onToggleLang}
+          className="text-[11px] px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors flex items-center gap-1"
+        >
+          <Globe className="w-3 h-3 text-emerald-400" />
+          <span>Bhasha:</span>
+          <span className="font-bold text-emerald-300">{lang === 'hi-IN' ? 'Hindi (हिन्दी)' : 'English/Hinglish'}</span>
+        </button>
       </div>
     </div>
   );

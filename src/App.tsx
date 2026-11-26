@@ -11,13 +11,14 @@ import { TransactionFeed } from './components/TransactionFeed';
 import { UndoToast } from './components/UndoToast';
 import { CustomerKhataModal } from './components/CustomerKhataModal';
 import type { Transaction, DailySummary } from './types/ledger';
-import { Volume2, VolumeX, Users, Sparkles, RefreshCw, HelpCircle, MessageSquare } from 'lucide-react';
+import { Volume2, VolumeX, Users, Sparkles, RefreshCw, AlertCircle, MessageSquare, Send, Mic } from 'lucide-react';
 
 export function App() {
   const [isMuted, setIsMuted] = useState(ttsPlayer.getMuted());
   const [lastTx, setLastTx] = useState<Transaction | null>(null);
   const [isKhataOpen, setIsKhataOpen] = useState(false);
   const [queryAnswer, setQueryAnswer] = useState<string | null>(null);
+  const [textInput, setTextInput] = useState('');
 
   const todayStr = ledgerService.getTodayDateStr();
 
@@ -89,10 +90,19 @@ export function App() {
     }
   };
 
-  const { isListening, transcript, audioLevel, error, startListening, stopListening } =
-    usePushToTalk({
-      onResult: handleSpeechResult,
-    });
+  const {
+    isListening,
+    isProcessing,
+    transcript,
+    audioLevel,
+    error,
+    lang,
+    toggleLanguage,
+    startListening,
+    stopListening,
+  } = usePushToTalk({
+    onResult: handleSpeechResult,
+  });
 
   const handleUndo = async (id: number) => {
     const success = await ledgerService.undoTransaction(id);
@@ -108,13 +118,15 @@ export function App() {
     ttsPlayer.setMuted(next);
   };
 
-  // Quick simulation helper for effortless 1-tap testing
-  const simulateVoiceInput = (text: string) => {
-    handleSpeechResult(text);
+  const handleTextInputSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!textInput.trim()) return;
+    handleSpeechResult(textInput);
+    setTextInput('');
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between max-w-lg mx-auto border-x border-slate-800 shadow-2xl relative pb-28">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between max-w-lg mx-auto border-x border-slate-800 shadow-2xl relative pb-32">
       {/* Top Header */}
       <header className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -163,15 +175,20 @@ export function App() {
       <main className="p-4 space-y-4 flex-1 overflow-y-auto">
         {/* Error notification */}
         {error && (
-          <div className="p-3 bg-rose-950/50 border border-rose-500/50 rounded-xl text-rose-200 text-xs flex items-center gap-2">
-            <HelpCircle className="w-4 h-4 text-rose-400 shrink-0" />
-            <span>{error}</span>
+          <div className="p-3 bg-amber-950/50 border border-amber-500/50 rounded-xl text-amber-200 text-xs flex items-start gap-2 shadow-md">
+            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <span className="font-semibold block">{error}</span>
+              <span className="text-[11px] text-amber-300/80 mt-0.5 block">
+                Agar mic access me dikkat ho, toh niche diye gaye testing chips ya text input ka upayog karein.
+              </span>
+            </div>
           </div>
         )}
 
         {/* Conversational Query Answer Card */}
         {queryAnswer && (
-          <div className="p-3.5 bg-gradient-to-r from-emerald-950/60 to-slate-900 border border-emerald-500/50 rounded-2xl shadow-lg flex items-start gap-2.5 animate-in fade-in duration-200">
+          <div className="p-3.5 bg-gradient-to-r from-emerald-950/70 to-slate-900 border border-emerald-500/50 rounded-2xl shadow-lg flex items-start gap-2.5 animate-in fade-in duration-200">
             <MessageSquare className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
             <div className="flex-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
@@ -192,17 +209,35 @@ export function App() {
         {/* Daily Stats Overview */}
         <DailyStatsBar summary={dailySummary} />
 
+        {/* Manual Speech/Text Input Box */}
+        <form onSubmit={handleTextInputSubmit} className="flex gap-2">
+          <input
+            type="text"
+            placeholder='Bolein ya likhein: "Sale 300 cash", "Dhai sau upi"...'
+            value={textInput}
+            onChange={(e) => setTextInput(e.target.value)}
+            className="flex-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors shadow-inner"
+          />
+          <button
+            type="submit"
+            className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs rounded-xl flex items-center gap-1 transition-transform active:scale-95 shadow-md shrink-0 cursor-pointer"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>Add</span>
+          </button>
+        </form>
+
         {/* Quick Voice Simulation Chips for Instant Testing */}
         <div className="bg-slate-900/60 border border-slate-800 p-3 rounded-2xl space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-400 font-semibold px-0.5">
             <span className="flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>Quick Voice Testing Chips (Click to test):</span>
+              <span>Quick Voice Testing Chips:</span>
             </span>
             <button
               type="button"
               onClick={() => ledgerService.seedDemoData()}
-              className="text-[11px] text-emerald-400 hover:underline flex items-center gap-1"
+              className="text-[11px] text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className="w-2.5 h-2.5" /> Reset Demo
             </button>
@@ -211,43 +246,43 @@ export function App() {
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
-              onClick={() => simulateVoiceInput('Sale 300 rupees cash')}
-              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 rounded-lg active:scale-95 transition-transform"
+              onClick={() => handleSpeechResult('Sale 300 rupees cash')}
+              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
             >
               "Sale ₹300 Cash"
             </button>
             <button
               type="button"
-              onClick={() => simulateVoiceInput('Dhai sau rupaye upi')}
-              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-purple-300 rounded-lg active:scale-95 transition-transform"
+              onClick={() => handleSpeechResult('Dhai sau rupaye upi')}
+              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-purple-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
             >
               "Dhai Sau UPI (₹250)"
             </button>
             <button
               type="button"
-              onClick={() => simulateVoiceInput('Ramesh 500 udhaar')}
-              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 rounded-lg active:scale-95 transition-transform"
+              onClick={() => handleSpeechResult('Ramesh 500 udhaar')}
+              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
             >
               "Ramesh ₹500 Udhaar"
             </button>
             <button
               type="button"
-              onClick={() => simulateVoiceInput('Ramesh jama 200')}
-              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-blue-300 rounded-lg active:scale-95 transition-transform"
+              onClick={() => handleSpeechResult('Ramesh jama 200')}
+              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-blue-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
             >
               "Ramesh Jama ₹200"
             </button>
             <button
               type="button"
-              onClick={() => simulateVoiceInput('Chai 40 rupaye kharcha')}
-              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-rose-300 rounded-lg active:scale-95 transition-transform"
+              onClick={() => handleSpeechResult('Chai 40 rupaye kharcha')}
+              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-rose-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
             >
               "Chai ₹40 Kharcha"
             </button>
             <button
               type="button"
-              onClick={() => simulateVoiceInput('Aaj ki total sale kitni hui')}
-              className="text-xs px-2.5 py-1 bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 rounded-lg active:scale-95 transition-transform font-bold"
+              onClick={() => handleSpeechResult('Aaj ki total sale kitni hui')}
+              className="text-xs px-2.5 py-1 bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 rounded-lg active:scale-95 transition-transform font-bold cursor-pointer"
             >
               "Aaj ki sale kitni hui?" 🎤
             </button>
@@ -262,11 +297,14 @@ export function App() {
       </main>
 
       {/* Sticky Bottom Voice Dock */}
-      <footer className="fixed bottom-0 left-0 right-0 max-w-lg mx-auto bg-slate-900/95 backdrop-blur-md border-t border-slate-800 py-4 px-6 z-30">
+      <footer className="fixed bottom-0 left-0 right-0 max-w-lg mx-auto bg-slate-900/95 backdrop-blur-md border-t border-slate-800 py-3.5 px-6 z-30">
         <PttButton
           isListening={isListening}
+          isProcessing={isProcessing}
           audioLevel={audioLevel}
           transcript={transcript}
+          lang={lang}
+          onToggleLang={toggleLanguage}
           onStart={startListening}
           onStop={stopListening}
         />
