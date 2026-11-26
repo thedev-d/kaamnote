@@ -5,58 +5,35 @@
 See: .planning/PROJECT.md (updated 2026-11-26)
 
 **Core value:** Shopkeepers can record and review their complete business hisaab accurately by speaking naturally in seconds, without disrupting customer service or typing figures.
-**Current focus:** Phase 2: Customer Khata & Conversational Hisaab Queries
+**Current focus:** Voice Recognition Enhancement & Multilingual Verification
 
 ## Current Position
 
-Phase: 1 of 2 Complete (Phase 2 next)
-Plan: 2 of 2 in Phase 1 complete
-Status: Phase 1 executed & verified
-Last activity: 2026-11-26 — Phase 1 completed successfully
+Phase: 1 of 2 Complete (Phase 2 enhanced)
+Plan: All core voice ledger and conversational hisaab features operational
+Status: Upgraded to multilingual Whisper model with robust semantic parser
+Last activity: 2026-11-26 — Multilingual Whisper model + vernacular parser deployed
 
-Progress: [█████░░░░░] 50%
+Progress: [████████░░] 80%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 2
-- Average duration: 5 min
-- Total execution time: 0.2 hours
-
-**By Phase:**
-
-| Phase | Plans | Total | Avg/Plan |
-|-------|-------|-------|----------|
-| 1. Core Voice Ledger & Feedback Prototype | 2/2 | 10 min | 5 min |
-| 2. Customer Khata & Conversational Hisaab Queries | 0/2 | - | - |
-
-**Recent Trend:**
-- Last 5 plans: 01-01, 01-02
-- Trend: Improving
-
-*Updated after each plan completion*
+- Total test cases: 17/17 passing
+- Build status: Clean (0 errors, 2.14s)
+- STT model: Xenova/whisper-base (Multilingual)
+- Local fallback latency: ~1.5s
 
 ## Accumulated Context
 
 ### Decisions
 
-Decisions are logged in PROJECT.md Key Decisions table.
-Recent decisions affecting current work:
+- [Speech STT]: Replaced English-only `Xenova/whisper-tiny.en` with multilingual `Xenova/whisper-base` to prevent Hindi/Hinglish phonetic mangling.
+- [Speech Parser]: Added Devanagari numerals (`०-९`), Hindi words (`ढाई सौ`, `डेढ़ हजार`, `सत्तर`), and robust keyword matching for colloquial variations (`udaar`, `oudhar`, `kurta`/`kertia` for kharcha, `kitini` for kitni).
+- [Word Order]: Full support for `[Party] [Amount] [Type]`, `[Type] [Party] [Amount]`, and `[Item] [Amount] [Type]`.
+- [Query Intent]: Connected customer balance conversational responses (`Ramesh ka hisaab dikhao`) directly to customer khata ledger balances with spoken TTS confirmation.
 
-- [Phase 1]: Built native Push-to-Talk audio hook with Web Speech API and live audio visualizer.
-- [Phase 1]: Built Indian vernacular number converter supporting "dhai sau", "dedh hazaar", "pachas", etc.
-- [Phase 1]: Built Web SpeechSynthesis Hindi voice player and 8-second 1-tap Undo safety buffer.
+### Verification Status
 
-### Pending Todos
-
-None.
-
-### Blockers/Concerns
-
-None.
-
-## Session Continuity
-
-Last session: 2026-11-26 22:34
-Stopped at: Phase 1 execution complete and verified. Ready for Phase 2.
-Resume file: None
+- 17/17 verification test cases passing in `scripts/verify-prototype.ts`.
+- Local dev server active at `http://localhost:5173/`.
