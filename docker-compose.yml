@@ -1,0 +1,11 @@
+services:
+  kaamnote:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kaamnote-app
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+    restart: unless-stopped
