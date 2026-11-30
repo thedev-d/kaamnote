@@ -12,15 +12,66 @@ export function convertDevanagariDigits(text: string): string {
 
 /**
  * Normalizes spaced out digits produced by speech engines
- * e.g. "5 0 0" -> "500", "3 0 0" -> "300", "4 0" -> "40"
+ * e.g. "5 0 0" -> "500", "2 5 7" -> "257", "4 0" -> "40"
  */
 export function normalizeSpacedDigits(text: string): string {
   return text.replace(/\b(\d)(?:\s+(\d))+\b/g, (match) => match.replace(/\s+/g, ''));
 }
 
-// Colloquial & Compound Number Phrases (Hindi, Hinglish, English, Devanagari)
-const COLLOQUIAL_NUMBER_MAP: Record<string, number> = {
-  // Colloquial fractional multipliers
+// Single digits (0-9) in English, Hindi/Hinglish, and Devanagari
+export const SINGLE_DIGIT_MAP: Record<string, number> = {
+  // English
+  zero: 0,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+
+  // Hindi / Hinglish
+  shunya: 0,
+  sunya: 0,
+  ek: 1,
+  ik: 1,
+  do: 2,
+  du: 2,
+  teen: 3,
+  tin: 3,
+  char: 4,
+  chaar: 4,
+  paanch: 5,
+  panch: 5,
+  panzo: 5,
+  chhe: 6,
+  che: 6,
+  saat: 7,
+  aath: 8,
+  nau: 9,
+
+  // Devanagari
+  'शून्य': 0,
+  'एक': 1,
+  'दो': 2,
+  'दू': 2,
+  'तीन': 3,
+  'तिन': 3,
+  'चार': 4,
+  'पाँच': 5,
+  'पांच': 5,
+  'छह': 6,
+  'छः': 6,
+  'छ': 6,
+  'सात': 7,
+  'आठ': 8,
+  'नौ': 9,
+};
+
+// Truly fractional colloquial multipliers that cannot be computed by direct multiplication
+export const COLLOQUIAL_FRACTIONS: Record<string, number> = {
   'dhai hazaar': 2500,
   'dhai hazar': 2500,
   'ढाई हजार': 2500,
@@ -44,58 +95,12 @@ const COLLOQUIAL_NUMBER_MAP: Record<string, number> = {
   'पौने तीन सौ': 275,
   'sawa do sau': 225,
   'paune char sau': 375,
-
-  // Common Hindi hundred combinations
-  'ek sau': 100,
-  'एक सौ': 100,
-  'do sau': 200,
-  'दू सौ': 200,
-  'दो सौ': 200,
-  'teen sau': 300,
-  'tin sau': 300,
-  'tin so': 300,
-  'teen so': 300,
-  'तीन सौ': 300,
-  'char sau': 400,
-  'chaar sau': 400,
-  'चार सौ': 400,
-  'tarso': 400,
-  'paanch sau': 500,
-  'panch sau': 500,
-  'panzo sau': 500,
-  'panzo': 500,
-  'पांच सौ': 500,
-  'पाँच सौ': 500,
-  'chhe sau': 600,
-  'che sau': 600,
-  'छह सौ': 600,
-  'saat sau': 700,
-  'सात सौ': 700,
-  'aath sau': 800,
-  'आठ सौ': 800,
-  'nau sau': 900,
-  'नौ सौ': 900,
-
-  // Common Hindi thousand combinations
-  'ek hazaar': 1000,
-  'ek hazar': 1000,
-  'एक हजार': 1000,
-  'do hazaar': 2000,
-  'do hazar': 2000,
-  'दो हजार': 2000,
-  'teen hazaar': 3000,
-  'char hazaar': 4000,
-  'paanch hazaar': 5000,
-  'panch hazar': 5000,
-  'पांच हजार': 5000,
-  'das hazaar': 10000,
-  'das hazar': 10000,
-  'दस हजार': 10000,
 };
 
-// Units and teens (0-19)
-const UNITS_MAP: Record<string, number> = {
-  zero: 0, shunya: 0, 'शून्य': 0,
+// Exhaustive dictionary of numbers 0 to 99 across English, Hindi/Hinglish, and Devanagari
+export const NUMBERS_1_TO_99: Record<string, number> = {
+  // 0-9
+  zero: 0, shunya: 0, sunya: 0, 'शून्य': 0,
   one: 1, ek: 1, ik: 1, 'एक': 1,
   two: 2, do: 2, du: 2, 'दू': 2, 'दो': 2,
   three: 3, teen: 3, tin: 3, 'तीन': 3, 'तिन': 3,
@@ -105,44 +110,118 @@ const UNITS_MAP: Record<string, number> = {
   seven: 7, saat: 7, 'सात': 7,
   eight: 8, aath: 8, 'आठ': 8,
   nine: 9, nau: 9, 'नौ': 9,
-  ten: 10, das: 10, dus: 10, 'दस': 10,
-  eleven: 11, gyarah: 11, 'ग्यारह': 11,
-  twelve: 12, barah: 12, 'बारह': 12,
-  thirteen: 13, terah: 13, 'तेरह': 13,
-  fourteen: 14, chaudah: 14, 'चौदह': 14,
-  fifteen: 15, pandrah: 15, 'पंद्रह': 15,
-  sixteen: 16, solah: 16, 'सोलह': 16,
-  seventeen: 17, satrah: 17, 'सत्रह': 17,
-  eighteen: 18, atharah: 18, 'अट्ठारह': 18,
-  nineteen: 19, unnis: 19, 'उन्नीस': 19,
-};
 
-// Tens (20-99)
-const TENS_MAP: Record<string, number> = {
+  // 10-19
+  ten: 10, das: 10, dus: 10, 'दस': 10,
+  eleven: 11, gyarah: 11, ghyarah: 11, 'ग्यारह': 11,
+  twelve: 12, barah: 12, baarah: 12, 'बारह': 12,
+  thirteen: 13, terah: 13, 'तेरह': 13,
+  fourteen: 14, chaudah: 14, chodah: 14, 'चौदह': 14,
+  fifteen: 15, pandrah: 15, pandra: 15, 'पंद्रह': 15,
+  sixteen: 16, solah: 16, sola: 16, 'सोलह': 16,
+  seventeen: 17, satrah: 17, satra: 17, 'सत्रह': 17,
+  eighteen: 18, atharah: 18, athara: 18, 'अट्ठारह': 18,
+  nineteen: 19, unnis: 19, unnees: 19, 'उन्नीस': 19,
+
+  // 20-29
   twenty: 20, bees: 20, bis: 20, 'बीस': 20,
-  ikkees: 21, ikkis: 21, 'इक्कीस': 21,
-  baees: 22, bais: 22, 'बाईस': 22,
-  teees: 23, teis: 23, 'तेईस': 23,
-  chaubees: 24, chaubis: 24, 'चौबीस': 24,
-  twentyfive: 25, pachees: 25, pachis: 25, 'पच्चीस': 25,
+  'twenty-one': 21, 'twenty one': 21, ikkees: 21, ikkis: 21, 'इक्कीस': 21,
+  'twenty-two': 22, 'twenty two': 22, baees: 22, bais: 22, 'बाईस': 22,
+  'twenty-three': 23, 'twenty three': 23, teees: 23, teis: 23, 'तेईस': 23,
+  'twenty-four': 24, 'twenty four': 24, chaubees: 24, chaubis: 24, 'चौबीस': 24,
+  'twenty-five': 25, 'twenty five': 25, pachees: 25, pachis: 25, 'पच्चीस': 25,
+  'twenty-six': 26, 'twenty six': 26, chhabees: 26, chhabis: 26, 'छब्बीस': 26,
+  'twenty-seven': 27, 'twenty seven': 27, sattaees: 27, sattais: 27, 'सत्ताईस': 27,
+  'twenty-eight': 28, 'twenty eight': 28, atthaees: 28, atthais: 28, 'अट्ठाईस': 28,
+  'twenty-nine': 29, 'twenty nine': 29, untees: 29, untis: 29, 'उनतीस': 29,
+
+  // 30-39
   thirty: 30, tees: 30, tis: 30, 'तीस': 30,
-  paintis: 35, paintees: 35, 'पैंतीस': 35,
+  'thirty-one': 31, 'thirty one': 31, iktees: 31, iktis: 31, 'इकत्तीस': 31,
+  'thirty-two': 32, 'thirty two': 32, battees: 32, battis: 32, 'बत्तीस': 32,
+  'thirty-three': 33, 'thirty three': 33, tentees: 33, tentis: 33, 'तैंतीस': 33,
+  'thirty-four': 34, 'thirty four': 34, chautees: 34, chautis: 34, 'चौंतीस': 34,
+  'thirty-five': 35, 'thirty five': 35, paintis: 35, paintees: 35, 'पैंतीस': 35,
+  'thirty-six': 36, 'thirty six': 36, chhattis: 36, chhattees: 36, 'छत्तीस': 36,
+  'thirty-seven': 37, 'thirty seven': 37, saintees: 37, saintis: 37, 'सैंतीस': 37,
+  'thirty-eight': 38, 'thirty eight': 38, adhtees: 38, adhtis: 38, 'अड़तीस': 38,
+  'thirty-nine': 39, 'thirty nine': 39, untaalees: 39, untalis: 39, unchalis: 39, 'उनतालीस': 39, 'उनचालीस': 39,
+
+  // 40-49
   forty: 40, fourty: 40, chalis: 40, challis: 40, chaalees: 40, 'चालीस': 40,
-  paintalis: 45, pentalis: 45, 'पैंतालीस': 45,
+  'forty-one': 41, 'forty one': 41, iktalis: 41, iktallis: 41, 'इकतालीस': 41,
+  'forty-two': 42, 'forty two': 42, bayalis: 42, byalis: 42, 'बयालीस': 42,
+  'forty-three': 43, 'forty three': 43, taintalis: 43, taintallis: 43, 'तैंतालीस': 43,
+  'forty-four': 44, 'forty four': 44, chavalis: 44, chauvalis: 44, chawalis: 44, 'चवालीस': 44,
+  'forty-five': 45, 'forty five': 45, paintalis: 45, pentalis: 45, 'पैंतालीस': 45,
+  'forty-six': 46, 'forty six': 46, chhiyalis: 46, chiyalis: 46, 'छियालीस': 46,
+  'forty-seven': 47, 'forty seven': 47, saintalis: 47, sentalis: 47, 'सैंतालीस': 47,
+  'forty-eight': 48, 'forty eight': 48, adhtalis: 48, ardhtalis: 48, 'अड़तालीस': 48,
+  'forty-nine': 49, 'forty nine': 49, unchas: 49, unchass: 49, 'उनचास': 49,
+
+  // 50-59 (including 57 sattavan / satavan / सत्तावन)
   fifty: 50, pachas: 50, pachaas: 50, 'पचास': 50,
-  pachpan: 55, 'पचपन': 55,
+  'fifty-one': 51, 'fifty one': 51, ikyavan: 51, ikyawan: 51, ikawan: 51, 'इक्यावन': 51,
+  'fifty-two': 52, 'fifty two': 52, baavan: 52, bawan: 52, baawan: 52, 'बावन': 52,
+  'fifty-three': 53, 'fifty three': 53, tirpan: 53, trepan: 53, 'तिरपन': 53, 'तिरेपन': 53,
+  'fifty-four': 54, 'fifty four': 54, chauvan: 54, chawon: 54, chauwan: 54, 'चौवन': 54,
+  'fifty-five': 55, 'fifty five': 55, pachpan: 55, pachawon: 55, 'पचपन': 55,
+  'fifty-six': 56, 'fifty six': 56, chhappan: 56, chhapan: 56, 'छप्पन': 56,
+  'fifty-seven': 57, 'fifty seven': 57, sattavan: 57, satavan: 57, sattawan: 57, satawan: 57, 'सत्तावन': 57,
+  'fifty-eight': 58, 'fifty eight': 58, atthavan: 58, athavan: 58, atthawan: 58, 'अट्ठावन': 58,
+  'fifty-nine': 59, 'fifty nine': 59, unsath: 59, unsat: 59, 'उनसठ': 59,
+
+  // 60-69
   sixty: 60, saath: 60, sath: 60, 'साठ': 60,
-  pasath: 65, paisath: 65, 'पैंसठ': 65,
-  seventy: 70, sattar: 70, 'सत्तर': 70,
-  pachhattar: 75, pichhattar: 75, 'पचहत्तर': 75,
-  eighty: 80, assi: 80, 'अस्सी': 80,
-  pachasi: 85, 'पचासी': 85,
+  'sixty-one': 61, 'sixty one': 61, iksath: 61, iksat: 61, 'इकसठ': 61,
+  'sixty-two': 62, 'sixty two': 62, baasath: 62, basath: 62, 'बासठ': 62,
+  'sixty-three': 63, 'sixty three': 63, tirsath: 63, tarsath: 63, 'तिरसठ': 63,
+  'sixty-four': 64, 'sixty four': 64, chausath: 64, chausat: 64, 'चौसठ': 64,
+  'sixty-five': 65, 'sixty five': 65, pasath: 65, paisath: 65, 'पैंसठ': 65,
+  'sixty-six': 66, 'sixty six': 66, chhiyasath: 66, chiyasath: 66, 'छियासठ': 66,
+  'sixty-seven': 67, 'sixty seven': 67, sadsath: 67, sarsath: 67, 'सरसठ': 67,
+  'sixty-eight': 68, 'sixty eight': 68, ardsath: 68, arsath: 68, 'अड़सठ': 68,
+  'sixty-nine': 69, 'sixty nine': 69, unhattar: 69, unhatar: 69, unhatter: 69, 'उनहत्तर': 69,
+
+  // 70-79
+  seventy: 70, sattar: 70, satar: 70, 'सत्तर': 70,
+  'seventy-one': 71, 'seventy one': 71, ikhattar: 71, ikhatter: 71, 'इकहत्तर': 71,
+  'seventy-two': 72, 'seventy two': 72, bahattar: 72, bahatter: 72, 'बहत्तर': 72,
+  'seventy-three': 73, 'seventy three': 73, tihattar: 73, tihatter: 73, 'तिहत्तर': 73,
+  'seventy-four': 74, 'seventy four': 74, chauhattar: 74, chauhatter: 74, 'चौहत्तर': 74,
+  'seventy-five': 75, 'seventy five': 75, pachhattar: 75, pichhattar: 75, 'पचहत्तर': 75,
+  'seventy-six': 76, 'seventy six': 76, chhihattar: 76, chhihatter: 76, 'छिहत्तर': 76,
+  'seventy-seven': 77, 'seventy seven': 77, sathattar: 77, satattar: 77, 'सतहत्तर': 77,
+  'seventy-eight': 78, 'seventy eight': 78, athattar: 78, 'अठहत्तर': 78,
+  'seventy-nine': 79, 'seventy nine': 79, unyasi: 79, unasi: 79, unassi: 79, 'उन्यासी': 79, 'उनासी': 79,
+
+  // 80-89
+  eighty: 80, assi: 80, asi: 80, 'अस्सी': 80,
+  'eighty-one': 81, 'eighty one': 81, ikyasi: 81, ikyassi: 81, 'इक्यासी': 81,
+  'eighty-two': 82, 'eighty two': 82, bayasi: 82, bayassi: 82, 'बयासी': 82,
+  'eighty-three': 83, 'eighty three': 83, tirasi: 83, tirassi: 83, 'तिरासी': 83,
+  'eighty-four': 84, 'eighty four': 84, chaurasi: 84, chorasi: 84, 'चौरासी': 84,
+  'eighty-five': 85, 'eighty five': 85, pachasi: 85, pachassi: 85, 'पचासी': 85,
+  'eighty-six': 86, 'eighty six': 86, chhiyasi: 86, chiyasi: 86, 'छियासी': 86,
+  'eighty-seven': 87, 'eighty seven': 87, satasi: 87, sattasi: 87, 'सत्तासी': 87,
+  'eighty-eight': 88, 'eighty eight': 88, athasi: 88, atthasi: 88, 'अठासी': 88, 'अट्ठासी': 88,
+  'eighty-nine': 89, 'eighty nine': 89, nawasi: 89, navasi: 89, nauasi: 89, 'नवासी': 89,
+
+  // 90-99
   ninety: 90, nabbe: 90, nawwe: 90, 'नब्बे': 90,
-  panchanve: 95, 'पचानवे': 95,
+  'ninety-one': 91, 'ninety one': 91, ikyanve: 91, ikyanbe: 91, 'इक्यानवे': 91,
+  'ninety-two': 92, 'ninety two': 92, baanve: 92, baanbe: 92, 'बानवे': 92,
+  'ninety-three': 93, 'ninety three': 93, tiranve: 93, tiranbe: 93, 'तिरानवे': 93,
+  'ninety-four': 94, 'ninety four': 94, chauranve: 94, chauranbe: 94, 'चौरानवे': 94,
+  'ninety-five': 95, 'ninety five': 95, panchanve: 95, panchanbe: 95, 'पचानवे': 95, 'पंचानवे': 95,
+  'ninety-six': 96, 'ninety six': 96, chhiyanve: 96, chhiyanbe: 96, 'छियानवे': 96,
+  'ninety-seven': 97, 'ninety seven': 97, sattanve: 97, sattanbe: 97, 'सत्तानवे': 97,
+  'ninety-eight': 98, 'ninety eight': 98, atthanve: 98, atthanbe: 98, 'अट्ठानवे': 98,
+  'ninety-nine': 99, 'ninety nine': 99, ninyanve: 99, ninanve: 99, 'निन्यानवे': 99,
 };
 
 // Scales (Multipliers)
-const SCALES_MAP: Record<string, number> = {
+export const SCALES_MAP: Record<string, number> = {
   hundred: 100, sau: 100, so: 100, soh: 100, saw: 100, 'सौ': 100,
   thousand: 1000, hazaar: 1000, hazar: 1000, hazir: 1000, 'हजार': 1000, 'हज़ार': 1000, k: 1000,
   lakh: 100000, laakh: 100000, lac: 100000, 'लाख': 100000,
@@ -150,12 +229,40 @@ const SCALES_MAP: Record<string, number> = {
 };
 
 /**
- * Parses contiguous natural language number tokens into an integer.
- * e.g. ["three", "hundred", "fifty"] -> 350
- * e.g. ["teen", "sau", "bees"] -> 320
- * e.g. ["two", "fifty"] -> 250
+ * Checks if a sequence of words represents consecutive single digits (e.g. "two five seven" -> 257, "do paanch saat" -> 257)
  */
-function parseWordsToNumber(words: string[]): number | undefined {
+export function parseConsecutiveSingleDigits(words: string[]): { value: number; consumed: number } | null {
+  const digits: number[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i].toLowerCase();
+    if (SINGLE_DIGIT_MAP[w] !== undefined) {
+      digits.push(SINGLE_DIGIT_MAP[w]);
+    } else {
+      break;
+    }
+  }
+  // Only concatenate if at least two consecutive digits are spoken (e.g., "do paanch saat", "two five seven", "char zero")
+  if (digits.length >= 2) {
+    return {
+      value: parseInt(digits.join(''), 10),
+      consumed: digits.length,
+    };
+  }
+  return null;
+}
+
+/**
+ * Parses natural language number tokens into an integer.
+ * Handles complex combinations like:
+ * - "two hundred fifty seven" -> 257
+ * - "do sau sattavan" -> 257
+ * - "two fifty seven" -> 257
+ * - "do sau saat" -> 207
+ * - "do sau 57" -> 257
+ * - "paanch sau chaar" -> 504
+ * - "do paanch saat" -> 257
+ */
+export function parseWordsToNumber(words: string[]): number | undefined {
   let total = 0;
   let current = 0;
   let foundAny = false;
@@ -164,6 +271,24 @@ function parseWordsToNumber(words: string[]): number | undefined {
     const w = words[i].toLowerCase();
     if (w === 'and') continue;
 
+    // 1. Check for consecutive single digits starting at this position e.g. "do paanch saat"
+    const digitSeq = parseConsecutiveSingleDigits(words.slice(i));
+    if (digitSeq) {
+      current += digitSeq.value;
+      i += digitSeq.consumed - 1;
+      foundAny = true;
+      continue;
+    }
+
+    // 2. Check if token itself is numeric digits e.g. "57" in "do sau 57"
+    if (/^\d+$/.test(w)) {
+      const numVal = parseInt(w, 10);
+      current += numVal;
+      foundAny = true;
+      continue;
+    }
+
+    // 3. Scale words (hundred, sau, thousand, hazaar, lakh, crore)
     if (SCALES_MAP[w]) {
       const scale = SCALES_MAP[w];
       if (current === 0) current = 1;
@@ -174,18 +299,14 @@ function parseWordsToNumber(words: string[]): number | undefined {
         current = current * scale;
       }
       foundAny = true;
-    } else if (TENS_MAP[w]) {
-      const val = TENS_MAP[w];
-      // Handle colloquial shorthand: "one fifty" -> 150, "two fifty" -> 250
-      if (current >= 1 && current <= 9) {
+    } else if (NUMBERS_1_TO_99[w] !== undefined) {
+      const val = NUMBERS_1_TO_99[w];
+      // Handle colloquial shorthand: "two fifty seven" -> 2 * 100 + 50 + 7 = 257
+      if (current >= 1 && current <= 9 && val >= 20) {
         current = current * 100 + val;
       } else {
         current += val;
       }
-      foundAny = true;
-    } else if (UNITS_MAP[w] !== undefined) {
-      const val = UNITS_MAP[w];
-      current += val;
       foundAny = true;
     } else {
       if (foundAny) break;
@@ -198,39 +319,36 @@ function parseWordsToNumber(words: string[]): number | undefined {
 
 /**
  * Normalizes colloquial words and extracts amounts from text.
- * Handles digits, spaced digits, English words, Hindi/Hinglish, and compound numbers.
+ * Handles digits, spaced digits, single digits in Hindi/English, and complex numbers like 257.
  */
 export function extractAmount(text: string): number | undefined {
   const textWithAsciiDigits = convertDevanagariDigits(text);
   let clean = textWithAsciiDigits.toLowerCase().replace(/,/g, ' ');
 
-  // 1. Collapse spaced digits (e.g., "5 0 0" -> "500", "4 0" -> "40")
+  // 1. Collapse spaced digits (e.g., "2 5 7" -> "257", "5 0 0" -> "500", "4 0" -> "40")
   clean = normalizeSpacedDigits(clean);
 
-  // 2. Check direct colloquial compound matches (e.g. "dhai sau", "teen sau", "dedh hazar")
-  for (const [phrase, value] of Object.entries(COLLOQUIAL_NUMBER_MAP)) {
+  // 2. Check fractional colloquial phrases ("dhai sau" = 250, "dedh sau" = 150)
+  for (const [phrase, value] of Object.entries(COLLOQUIAL_FRACTIONS)) {
     if (clean.includes(phrase)) {
-      // Check if preceded or followed by additional tens/units e.g. "dhai sau pachas"
       const subTokens = clean.slice(clean.indexOf(phrase) + phrase.length).trim().split(/\s+/);
-      if (subTokens.length > 0 && TENS_MAP[subTokens[0]]) {
-        return value + TENS_MAP[subTokens[0]];
+      if (subTokens.length > 0 && NUMBERS_1_TO_99[subTokens[0]]) {
+        return value + NUMBERS_1_TO_99[subTokens[0]];
       }
       return value;
     }
   }
 
-  // 3. Spelled-out digit words: "zero zero" -> "00", "double zero" -> "00"
-  const digitWordsMap: Record<string, string> = {
-    'zero zero zero': '000',
-    'zero zero': '00',
-    'double zero': '00',
-    'triple zero': '000',
-  };
-  for (const [dw, rep] of Object.entries(digitWordsMap)) {
-    clean = clean.replace(new RegExp(`\\b${dw}\\b`, 'g'), rep);
+  // 3. Consecutive single digits e.g. "do paanch saat" -> 257, "two five seven" -> 257, "five zero zero" -> 500
+  const tokens = clean.split(/\s+/).filter(Boolean);
+  for (let i = 0; i < tokens.length; i++) {
+    const seq = parseConsecutiveSingleDigits(tokens.slice(i));
+    if (seq) {
+      return seq.value;
+    }
   }
 
-  // 4. Digit + multiplier word (e.g. "5 sau" -> 500, "2 thousand" -> 2000, "1.5k" -> 1500)
+  // 4. Digit + multiplier word (e.g. "2 sau 57" -> 257, "5 sau" -> 500, "2 thousand" -> 2000, "1.5k" -> 1500)
   const digitScaleMatch = clean.match(
     /\b(\d+(?:\.\d+)?)\s*(sau|so|hundred|hazaar|hazar|thousand|k|lakh|laakh|lac|crore)\b/i
   );
@@ -238,10 +356,28 @@ export function extractAmount(text: string): number | undefined {
     const num = parseFloat(digitScaleMatch[1]);
     const scaleWord = digitScaleMatch[2].toLowerCase();
     const mult = scaleWord === 'k' ? 1000 : SCALES_MAP[scaleWord] || 1;
+    // Check if followed by remainder number e.g. "2 sau 57" or "2 sau sattavan"
+    const remainingText = clean.slice(digitScaleMatch.index! + digitScaleMatch[0].length).trim();
+    const remTokens = remainingText.split(/\s+/);
+    if (remTokens.length > 0) {
+      if (/^\d+$/.test(remTokens[0])) {
+        return Math.round(num * mult) + parseInt(remTokens[0], 10);
+      } else if (NUMBERS_1_TO_99[remTokens[0]] !== undefined) {
+        return Math.round(num * mult) + NUMBERS_1_TO_99[remTokens[0]];
+      }
+    }
     return Math.round(num * mult);
   }
 
-  // 5. Numeric digits (e.g. "300", "500.00", "₹1200", "Rs 50", "40")
+  // 5. Word-based number sequence (e.g. "do sau sattavan", "do sau 57", "two hundred fifty seven", "do sau saat")
+  for (let i = 0; i < tokens.length; i++) {
+    const parsed = parseWordsToNumber(tokens.slice(i));
+    if (parsed !== undefined && parsed > 0) {
+      return parsed;
+    }
+  }
+
+  // 6. Explicit numeric digits (e.g. "257", "₹257", "300.00", "Rs 50", "40")
   const digitMatch = clean.match(
     /(?:(?:rs\.?|inr|₹|rupees?|rupaye?|rupya|रुपये|रुपए)\s*)?(\d+(?:\.\d+)?)/i
   );
@@ -250,19 +386,10 @@ export function extractAmount(text: string): number | undefined {
     if (!isNaN(val) && val > 0) return Math.round(val);
   }
 
-  // 6. Word-based number sequence (e.g. "three hundred", "one thousand fifty", "chalis")
-  const tokens = clean.split(/\s+/).filter(Boolean);
-  for (let i = 0; i < tokens.length; i++) {
-    const parsed = parseWordsToNumber(tokens.slice(i));
-    if (parsed !== undefined && parsed > 0) {
-      return parsed;
-    }
-  }
-
   return undefined;
 }
 
-// Stop words for party / customer name extraction
+// Stop words for party / customer name extraction - comprehensive exclusion of all number tokens
 const STOP_WORDS = new Set([
   // Sales keywords & mis-transcriptions
   'sale', 'sales', 'sail', 'sel', "c'il", 'bikri', 'becha', 'bechi', 'beche', 'sold', 'सेल', 'बिक्री',
@@ -278,7 +405,7 @@ const STOP_WORDS = new Set([
   'udhaar', 'udhar', 'udaar', 'udar', 'oudhar', 'baki', 'baaki', 'baqi', 'credit', 'khata', 'due', 'उधार', 'बाकी', 'खाता',
 
   // Repayment keywords
-  'jama', 'wapas', 'wapis', 'repay', 'chuktaye', 'chukta', 'vasool', 'vasooli', 'paid', 'returned', 'received', 'cleared', 'जमा', 'वापस', 'वसूल',
+  'jama', 'wapas', 'wapis', 'repay', 'chuktaye', 'chukta', 'vasool', 'vasooli', 'paid', 'returned', 'received', 'cleared', 'settled', 'जमा', 'वापस', 'वसूल',
 
   // Expense keywords & mis-transcriptions
   'kharcha', 'kharch', 'karcha', 'kurta', 'kertia', 'expense', 'expenses', 'bill', 'spent', 'cost', 'खर्चा', 'खर्च',
@@ -297,31 +424,11 @@ const STOP_WORDS = new Set([
   'summary', 'bataiye', 'how', 'much', 'what', 'is', 'are', 'balance', 'show', 'report',
   'कितना', 'कितनी', 'कितने', 'हिसाब', 'दिखाओ', 'बताओ',
 
-  // English Number words
-  'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
-  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen',
-  'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five',
-  'thirty', 'thirty-five', 'forty', 'fourty', 'forty-five', 'fifty', 'fifty-five',
-  'sixty', 'sixty-five', 'seventy', 'seventy-five', 'eighty', 'eighty-five', 'ninety', 'ninety-five',
-  'hundred', 'thousand', 'lakh', 'crore',
-
-  // Hindi / Hinglish Number words
-  'shunya', 'ek', 'ik', 'do', 'du', 'teen', 'tin', 'char', 'chaar', 'paanch', 'panch', 'panzo',
-  'chhe', 'che', 'saat', 'aath', 'nau', 'das', 'dus',
-  'gyarah', 'barah', 'terah', 'chaudah', 'pandrah', 'solah', 'satrah', 'atharah', 'unnis',
-  'bees', 'bis', 'ikkees', 'ikkis', 'baees', 'bais', 'teees', 'teis', 'chaubees', 'chaubis',
-  'pachees', 'pachis', 'tees', 'tis', 'paintis', 'paintees',
-  'challis', 'chalis', 'chaalees', 'paintalis', 'pentalis',
-  'pachas', 'pachaas', 'pachpan', 'saath', 'sath', 'pasath', 'paisath',
-  'sattar', 'pachhattar', 'pichhattar', 'assi', 'pachasi', 'nabbe', 'nawwe', 'panchanve',
-  'sau', 'so', 'soh', 'saw', 'hazaar', 'hazar', 'lakh', 'laakh', 'lac', 'crore',
-  'dhai', 'dedh', 'sawa', 'paune', 'tarso',
-
-  // Devanagari numbers
-  'एक', 'दो', 'दू', 'तीन', 'तिन', 'चार', 'पाँच', 'पांच', 'छह', 'छः', 'छ', 'सात', 'आठ', 'नौ', 'दस',
-  'ग्यारह', 'बारह', 'तेरह', 'चौदह', 'पंद्रह', 'सोलह', 'सत्रह', 'अट्ठारह', 'उन्नीस', 'बीस',
-  'इक्कीस', 'बाईस', 'तेईस', 'चौबीस', 'पच्चीस', 'तीस', 'पैंतीस', 'चालीस', 'पैंतालीस', 'पचास', 'पचपन',
-  'साठ', 'सत्तर', 'अस्सी', 'नब्बे', 'सौ', 'हजार', 'हज़ार', 'लाख', 'करोड़', 'ढाई', 'डेढ़', 'सवा', 'पौने'
+  // All single digits, numbers 1-99, scales, and colloquial fractions
+  ...Object.keys(NUMBERS_1_TO_99),
+  ...Object.keys(SINGLE_DIGIT_MAP),
+  ...Object.keys(SCALES_MAP),
+  ...Object.keys(COLLOQUIAL_FRACTIONS).flatMap((k) => k.split(/\s+/)),
 ]);
 
 /**
@@ -336,7 +443,13 @@ export function extractPartyName(text: string, type: TransactionType): string | 
   const words = clean
     .split(/\s+/)
     .map((w) => w.trim())
-    .filter((w) => w.length > 0 && !STOP_WORDS.has(w.toLowerCase()) && isNaN(Number(w)) && !/^\d+(?:\.\d+)?k$/i.test(w));
+    .filter(
+      (w) =>
+        w.length > 0 &&
+        !STOP_WORDS.has(w.toLowerCase()) &&
+        isNaN(Number(w)) &&
+        !/^\d+(?:\.\d+)?k$/i.test(w)
+    );
 
   if (words.length > 0) {
     // Return capitalized party/item name

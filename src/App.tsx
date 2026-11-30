@@ -287,6 +287,13 @@ export function App() {
               </button>
               <button
                 type="button"
+                onClick={() => handleSpeechResult('Ramesh 257 udhaar')}
+                className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
+              >
+                "Ramesh ₹257 Udhaar"
+              </button>
+              <button
+                type="button"
                 onClick={() => handleSpeechResult('Ramesh jama 200')}
                 className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-blue-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
               >
