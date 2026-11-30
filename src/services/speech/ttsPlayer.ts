@@ -35,21 +35,8 @@ class TtsPlayer {
     return this.isMuted;
   }
 
-  public speak(text: string) {
-    if (this.isMuted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-
-    try {
-      window.speechSynthesis.cancel(); // Stop any pending speech
-      const utterance = new SpeechSynthesisUtterance(text);
-      if (this.selectedVoice) {
-        utterance.voice = this.selectedVoice;
-      }
-      utterance.rate = 1.05; // Slightly brisk, natural speaking cadence
-      utterance.pitch = 1.0;
-      window.speechSynthesis.speak(utterance);
-    } catch (err) {
-      console.warn('Speech synthesis playback error:', err);
-    }
+  public speak(_text: string) {
+    // Completely silenced per user request (unpleasant voice playback removed)
   }
 
   /**
@@ -69,24 +56,8 @@ class TtsPlayer {
   /**
    * Speaks daily hisaab query answer.
    */
-  public speakQueryAnswer(summary: DailySummary, target?: string) {
-    if (target === 'cash_in_hand') {
-      this.speak(`Aaj cash in hand ${summary.totalCash} rupaye hai.`);
-      return;
-    }
-    if (target === 'total_upi') {
-      this.speak(`Aaj UPI se total ${summary.totalUpi} rupaye aaye hain.`);
-      return;
-    }
-    if (target === 'total_expenses') {
-      this.speak(`Aaj total kharcha ${summary.totalExpenses} rupaye hua hai.`);
-      return;
-    }
-
-    // Default to total sales
-    this.speak(
-      `Aaj ki total sale ${summary.totalSales} rupaye hui, jisme ${summary.totalCash} cash aur ${summary.totalUpi} UPI hai.`
-    );
+  public speakQueryAnswer(_summary: DailySummary, _target?: string) {
+    // Talkback query voice removed
   }
 }
 
