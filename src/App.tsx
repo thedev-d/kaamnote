@@ -11,7 +11,7 @@ import { TransactionFeed } from './components/TransactionFeed';
 import { UndoToast } from './components/UndoToast';
 import { CustomerKhataModal } from './components/CustomerKhataModal';
 import type { Transaction, DailySummary } from './types/ledger';
-import { Volume2, VolumeX, Users, Sparkles, RefreshCw, AlertCircle, MessageSquare, Send, Mic } from 'lucide-react';
+import { Volume2, VolumeX, Users, Sparkles, RefreshCw, AlertCircle, MessageSquare, Send, ChevronDown, ChevronUp } from 'lucide-react';
 
 export function App() {
   const [isMuted, setIsMuted] = useState(ttsPlayer.getMuted());
@@ -19,6 +19,7 @@ export function App() {
   const [isKhataOpen, setIsKhataOpen] = useState(false);
   const [queryAnswer, setQueryAnswer] = useState<string | null>(null);
   const [textInput, setTextInput] = useState('');
+  const [showQuickChips, setShowQuickChips] = useState(true);
 
   const todayStr = ledgerService.getTodayDateStr();
 
@@ -137,9 +138,9 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between max-w-lg mx-auto border-x border-slate-800 shadow-2xl relative pb-32">
+    <div className="h-screen h-[100dvh] bg-slate-950 text-slate-100 flex flex-col max-w-lg mx-auto border-x border-slate-800 shadow-2xl relative overflow-hidden">
       {/* Top Header */}
-      <header className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+      <header className="shrink-0 bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 py-2.5 flex items-center justify-between z-20">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-black text-slate-950 text-base shadow-md">
             K
@@ -161,7 +162,7 @@ export function App() {
             type="button"
             onClick={() => setIsKhataOpen(true)}
             title="Customer Khata"
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold rounded-xl border border-slate-700 transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold rounded-xl border border-slate-700 transition-colors cursor-pointer"
           >
             <Users className="w-3.5 h-3.5" />
             <span>Khata</span>
@@ -171,7 +172,7 @@ export function App() {
             type="button"
             onClick={toggleMute}
             title={isMuted ? 'Unmute Audio' : 'Mute Audio'}
-            className={`p-2 rounded-xl border transition-colors ${
+            className={`p-2 rounded-xl border transition-colors cursor-pointer ${
               isMuted
                 ? 'bg-rose-950/40 border-rose-500/40 text-rose-400'
                 : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
@@ -182,8 +183,8 @@ export function App() {
         </div>
       </header>
 
-      {/* Main Body */}
-      <main className="p-4 space-y-4 flex-1 overflow-y-auto">
+      {/* Main Scrollable Body - Takes exact space between header and docked voice dock */}
+      <main className="p-4 space-y-3.5 flex-1 overflow-y-auto overscroll-contain">
         {/* Error notification */}
         {error && (
           <div className="p-3 bg-amber-950/50 border border-amber-500/50 rounded-xl text-amber-200 text-xs flex items-start gap-2 shadow-md">
@@ -210,7 +211,7 @@ export function App() {
             <button
               type="button"
               onClick={() => setQueryAnswer(null)}
-              className="text-slate-400 hover:text-slate-200 text-xs font-bold"
+              className="text-slate-400 hover:text-slate-200 text-xs font-bold cursor-pointer"
             >
               ✕
             </button>
@@ -238,84 +239,96 @@ export function App() {
           </button>
         </form>
 
-        {/* Quick Voice Simulation Chips for Instant Testing */}
+        {/* Quick Voice Simulation Chips for Instant Testing (Collapsible) */}
         <div className="bg-slate-900/60 border border-slate-800 p-3 rounded-2xl space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-400 font-semibold px-0.5">
-            <span className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowQuickChips((prev) => !prev)}
+              className="flex items-center gap-1.5 hover:text-slate-200 transition-colors cursor-pointer"
+            >
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>Quick Voice Testing Chips:</span>
-            </span>
+              <span>Voice Testing Chips</span>
+              <span className="text-[10px] text-slate-500 font-normal ml-0.5 flex items-center">
+                {showQuickChips ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => ledgerService.seedDemoData()}
-              className="text-[11px] text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-[11px] text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer shrink-0"
             >
               <RefreshCw className="w-2.5 h-2.5" /> Reset Demo
             </button>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => handleSpeechResult('Sale 300 rupees cash')}
-              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
-            >
-              "Sale ₹300 Cash"
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSpeechResult('Dhai sau rupaye upi')}
-              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-purple-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
-            >
-              "Dhai Sau UPI (₹250)"
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSpeechResult('Ramesh 500 udhaar')}
-              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
-            >
-              "Ramesh ₹500 Udhaar"
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSpeechResult('Ramesh jama 200')}
-              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-blue-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
-            >
-              "Ramesh Jama ₹200"
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSpeechResult('Chai 40 rupaye kharcha')}
-              className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-rose-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
-            >
-              "Chai ₹40 Kharcha"
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSpeechResult('Aaj ki total sale kitni hui')}
-              className="text-xs px-2.5 py-1 bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 rounded-lg active:scale-95 transition-transform font-bold cursor-pointer"
-            >
-              "Aaj ki sale kitni hui?" 🎤
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSpeechResult('Ramesh ka hisaab dikhao')}
-              className="text-xs px-2.5 py-1 bg-amber-950/70 border border-amber-500/40 text-amber-300 rounded-lg active:scale-95 transition-transform font-bold cursor-pointer"
-            >
-              "Ramesh hisaab dikhao" 👤
-            </button>
-          </div>
+          {showQuickChips && (
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              <button
+                type="button"
+                onClick={() => handleSpeechResult('Sale 300 rupees cash')}
+                className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
+              >
+                "Sale ₹300 Cash"
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSpeechResult('Dhai sau rupaye upi')}
+                className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-purple-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
+              >
+                "Dhai Sau UPI (₹250)"
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSpeechResult('Ramesh 500 udhaar')}
+                className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
+              >
+                "Ramesh ₹500 Udhaar"
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSpeechResult('Ramesh jama 200')}
+                className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-blue-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
+              >
+                "Ramesh Jama ₹200"
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSpeechResult('Chai 40 rupaye kharcha')}
+                className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-rose-300 rounded-lg active:scale-95 transition-transform cursor-pointer"
+              >
+                "Chai ₹40 Kharcha"
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSpeechResult('Aaj ki total sale kitni hui')}
+                className="text-xs px-2.5 py-1 bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 rounded-lg active:scale-95 transition-transform font-bold cursor-pointer"
+              >
+                "Aaj ki sale kitni hui?" 🎤
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSpeechResult('Ramesh ka hisaab dikhao')}
+                className="text-xs px-2.5 py-1 bg-amber-950/70 border border-amber-500/40 text-amber-300 rounded-lg active:scale-95 transition-transform font-bold cursor-pointer"
+              >
+                "Ramesh hisaab dikhao" 👤
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Ledger Transaction Feed */}
+        {/* Ledger Transaction Feed - Renders naturally in main */}
         <TransactionFeed
           transactions={transactions}
           onDeleteTransaction={(id) => handleUndo(id)}
         />
+
+        {/* Cushion space at the bottom of the scroll container */}
+        <div className="h-6" />
       </main>
 
-      {/* Sticky Bottom Voice Dock */}
-      <footer className="fixed bottom-0 left-0 right-0 max-w-lg mx-auto bg-slate-900/95 backdrop-blur-md border-t border-slate-800 py-3.5 px-6 z-30">
+      {/* Docked Bottom Voice Bar - Natural flex item (NEVER covers transactions) */}
+      <footer className="shrink-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 py-2.5 px-4 z-20">
         <PttButton
           isListening={isListening}
           isProcessing={isProcessing}
@@ -328,7 +341,7 @@ export function App() {
         />
       </footer>
 
-      {/* Floating Undo Toast (Active for 8s after each entry) */}
+      {/* Floating Undo Toast (Active for 8s after each entry, neatly above dock) */}
       <UndoToast
         lastTransaction={lastTx}
         onUndo={handleUndo}

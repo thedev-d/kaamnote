@@ -33,7 +33,7 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
         <span className="text-[11px] text-slate-500">Real-time ledger</span>
       </div>
 
-      <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+      <div className="space-y-2">
         {transactions.map((tx) => {
           const isSale = tx.type === 'SALE';
           const isExpense = tx.type === 'EXPENSE';

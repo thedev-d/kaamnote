@@ -26,12 +26,13 @@ export const UndoToast: React.FC<UndoToastProps> = ({
 
     const timer = setInterval(() => {
       setProgress((prev) => {
-        if (prev <= 0) {
+        const next = prev - step;
+        if (next <= 0) {
           clearInterval(timer);
-          onDismiss();
+          setTimeout(() => onDismiss(), 0);
           return 0;
         }
-        return prev - step;
+        return next;
       });
     }, interval);
 
@@ -41,8 +42,8 @@ export const UndoToast: React.FC<UndoToastProps> = ({
   if (!lastTransaction) return null;
 
   return (
-    <div className="fixed bottom-36 left-4 right-4 md:left-auto md:right-8 md:w-96 z-50 animate-in slide-in-from-bottom duration-200">
-      <div className="bg-slate-900 border-2 border-amber-500/80 rounded-2xl shadow-2xl p-4 overflow-hidden relative">
+    <div className="fixed bottom-40 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md z-50 animate-in slide-in-from-bottom duration-200">
+      <div className="bg-slate-900 border-2 border-amber-500/80 rounded-2xl shadow-2xl p-3.5 overflow-hidden relative">
         {/* Progress Bar */}
         <div
           className="absolute bottom-0 left-0 h-1 bg-amber-400 transition-all duration-75"
