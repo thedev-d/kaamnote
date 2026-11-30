@@ -176,6 +176,27 @@ export const ledgerService = {
   },
 
   /**
+   * Deletes a customer from the khata database.
+   */
+  async deleteCustomer(customerId: number): Promise<boolean> {
+    const cust = await db.customers.get(customerId);
+    if (!cust) return false;
+    await db.customers.delete(customerId);
+    return true;
+  },
+
+  /**
+   * Deletes all settled customers whose balance is 0.
+   */
+  async deleteSettledCustomers(): Promise<number> {
+    const settled = await db.customers.filter((c) => c.balance === 0).toArray();
+    for (const c of settled) {
+      if (c.id) await db.customers.delete(c.id);
+    }
+    return settled.length;
+  },
+
+  /**
    * Gets recent non-undone transactions.
    */
   async getRecentTransactions(limit = 30): Promise<Transaction[]> {
