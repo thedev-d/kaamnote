@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { Analytics } from '@vercel/analytics/react';
 import { db } from './db';
 import { ledgerService } from './services/ledgerService';
 import { parseSpeech } from './services/parser/speechParser';
@@ -360,6 +361,9 @@ export function App() {
         isOpen={isKhataOpen}
         onClose={() => setIsKhataOpen(false)}
       />
+
+      {/* Vercel Web Analytics */}
+      <Analytics />
     </div>
   );
 }
